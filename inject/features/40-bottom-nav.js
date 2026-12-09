@@ -207,12 +207,96 @@
     window.addEventListener('resize', check);
   }
 
+  // ── early menus ────────────────────────────────────────────────────────
+  // The site wires its menus (jQuery, on DOMContentLoaded), so on a page that
+  // streams for seconds (rankings: megabytes) the tabs are dead until the last
+  // byte has been parsed. Until then we run a stand-in: each tab's menu is
+  // cloned into #submenu_container (marked data-ccw-early, so all menu styles
+  // apply) and opened on touch. When the site's own script has run (tabs get
+  // class "menu"), the clones are dropped and the real menus take over.
+  // The originals are left alone: the site moves them by position.
+  var earlyOpen = null; // { tab, menu } of the open stand-in menu
+  var earlyTabs = [];
+
+  function closeEarly() {
+    if (!earlyOpen) return;
+    earlyOpen.menu.style.display = 'none';
+    earlyOpen.tab.setAttribute('aria-expanded', 'false');
+    earlyOpen.tab.classList.remove('ccw-tab-open');
+    var bar = earlyOpen.tab.parentNode;
+    if (bar) bar.classList.remove('ccw-menu-open');
+    earlyOpen = null;
+  }
+
+  function siteTookOver() {
+    return !!document.querySelector('body > header > nav > p.menu');
+  }
+
+  function setupEarlyMenus() {
+    var container = document.getElementById('submenu_container');
+    var bar = document.querySelector('body > header > nav:not(:first-of-type):not(.hide_mobile)');
+    if (!container || !bar || bar.__ccwEarly) return;
+    bar.__ccwEarly = true;
+
+    [].forEach.call(bar.querySelectorAll(':scope > p'), function (tab) {
+      var source = tab.nextElementSibling;
+      if (!source || !source.matches('div.menu')) return;
+      var clone = source.cloneNode(true);
+      clone.setAttribute('data-ccw-early', '');
+      clone.style.display = 'none';
+      container.appendChild(clone);
+      tab.__ccwEarlyMenu = clone;
+      earlyTabs.push(tab);
+      tab.addEventListener('touchstart', function (ev) {
+        if (siteTookOver()) return; // the site's handler does this now
+        ev.preventDefault();
+        var wasOpen = earlyOpen && earlyOpen.tab === tab;
+        closeEarly();
+        if (wasOpen) return;
+        clone.style.display = 'block';
+        tab.setAttribute('aria-expanded', 'true');
+        tab.classList.add('ccw-tab-open');
+        bar.classList.add('ccw-menu-open');
+        earlyOpen = { tab: tab, menu: clone };
+      }, { passive: false });
+    });
+    if (!earlyTabs.length) return;
+
+    // Tap anywhere else closes it; following a link closes it too.
+    document.addEventListener('touchstart', function (ev) {
+      if (!earlyOpen) return;
+      if (ev.target.closest && (ev.target.closest('#submenu_container') || ev.target.closest('header > nav > p'))) return;
+      closeEarly();
+    }, true);
+  }
+
+  function dropEarlyMenus() {
+    closeEarly();
+    earlyTabs.forEach(function (tab) {
+      if (tab.__ccwEarlyMenu) tab.__ccwEarlyMenu.remove();
+      tab.__ccwEarlyMenu = null;
+    });
+    earlyTabs = [];
+    [].forEach.call(document.querySelectorAll('#submenu_container > [data-ccw-early]'), function (n) { n.remove(); });
+  }
+
+  // The site's script is (nearly) done once tabs carry class "menu"; poll
+  // briefly after DOM ready since its handler runs in the same task.
+  function handOver() {
+    var tries = 0;
+    (function check() {
+      if (siteTookOver() || ++tries > 40) return dropEarlyMenus();
+      setTimeout(check, 50);
+    })();
+  }
+
   CCW.feature('bottom-nav', function (CCW) {
     CCW.onNavigate(function () { // runs now, and again on back/forward-cache restores
       update();
       watchOpen();
     });
     watchKeyboard();
+    handOver();
   });
 
   // Early run: as soon as the header is complete (#submenu_container
@@ -223,6 +307,7 @@
       if (!document.getElementById('submenu_container')) return;
       early.disconnect();
       try { update(); } catch (e) { CCW.log('early nav update failed', e); }
+      try { setupEarlyMenus(); } catch (e) { CCW.log('early menus failed', e); }
     });
     early.observe(document.documentElement, { childList: true, subtree: true });
     CCW.onReady(function () { early.disconnect(); });

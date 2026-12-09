@@ -224,7 +224,9 @@ CCW.feature('app-about', function (CCW) {
 
   // ── menu entry ─────────────────────────────────────────────────────────
   function addMenuEntries() {
-    var anchors = document.querySelectorAll('#submenu_container div.menu a[href$="/page/about"]');
+    // (not the early stand-in menus of 40-bottom-nav.js: they're dropped once
+    // the site's own script has run)
+    var anchors = document.querySelectorAll('#submenu_container div.menu:not([data-ccw-early]) a[href$="/page/about"]');
     if (!anchors.length) return false;
     anchors.forEach(function (about) {
       var menu = about.closest('div.menu');
