@@ -76,7 +76,9 @@ The site is not ours and changes without notice. Code against it defensively:
   recap notifications (`RecapNotifications.kt`), appearance (`mode`/`theme`/`setAppearance`:
   light/dark goes through AppCompat night mode, applied in `attachBaseContext` and by recreating
   the activity, because the WebView takes `prefers-color-scheme` from the activity's theme) and recap
-  images (`saveImage` to Pictures/Coaster-Count, `shareImage` through the FileProvider). Every
+  images (`saveImage` to Pictures/Coaster-Count, `shareImage` through the FileProvider), and for
+  the setup wizard `permission`/`requestPermission` (answers arrive in `CCW.onPermission`) and
+  `flag`/`setFlag`. Every
   frame can call it: keep it harmless.
 - External APIs without CORS go through a Rust command that only accepts ids and builds the URL
   itself (`src-tauri/src/queue_times.rs`). Queue-Times requires a visible "Powered by
@@ -100,6 +102,10 @@ npm run android:dev            # live build on a connected device or running emu
   of space (`INSTALL_FAILED_INSUFFICIENT_STORAGE`). Build without it:
   `$env:CARGO_PROFILE_DEV_DEBUG = "0"; $env:CARGO_PROFILE_DEV_STRIP = "debuginfo"`. Don't uninstall
   the app to make room unless the user agrees: it wipes their login.
+- **Launching from adb:** use `adb shell am start -n app.coastercount.wrapper/.MainActivity`.
+  `monkey -p … 1` also sends one random input event (often Back), which can close the setup
+  wizard and mark it done. To see the wizard again: `CCWNative.setFlag('setup_done', false)` and
+  `CCW.settings.set('setup_done', '0')`.
 - **Inspecting the running app:** debug builds expose WebView DevTools. Forward the socket and use
   the Chrome DevTools Protocol (or `chrome://inspect`):
   `adb forward tcp:9223 localabstract:webview_devtools_remote_$(adb shell pidof app.coastercount.wrapper)`

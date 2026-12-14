@@ -38,6 +38,7 @@ You can also check any time under **ⓘ / ⋯ → About this app**.
 - **Feels like an app.** A floating bottom nav bar with menus that open above it, a slim logo header, a full-screen login, roomy touch targets and no sideways scrolling.
 - **Light and dark, and colour themes.** Follows your system setting or your pick under Appearance (in the menus), with seven colour themes, including the parts of the site that hard-code dark icons.
 - **The home screen fits one screen,** with Log in / Join right there when you're signed out.
+- **A setup wizard** on first launch: pick light/dark and a colour theme, switch on recap notifications and location for Nearby, and log in or join. Run it again any time from Appearance.
 - **Day and year recaps.** Under Recaps in your profile menu: a one-page recap of any ride day (rides, ride of the day, your time on the rails, the day as a timeline) and a story of your year with your top coasters, parks, peak season and coaster personality. Both save or share as a story-sized image. A notification offers the day recap after 20:00 on days you logged rides, and the year recap from 1 December.
 - **Live wait times** on park pages for the parks [Queue-Times.com](https://queue-times.com/) covers, plus an RCDB button for the park and an "Open on RCDB" button in the RCDB popup.
 - **Shorter menus:** entries that don't help on a phone (Count documentation, Purchases, Our apps) are hidden.

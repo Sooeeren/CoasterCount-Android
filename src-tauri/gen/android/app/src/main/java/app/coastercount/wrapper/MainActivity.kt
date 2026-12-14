@@ -160,11 +160,59 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    // Setup wizard (inject/features/36-setup.js): permission state and
+    // requests for the two permissions the app declares, and one-off flags.
+    @JavascriptInterface fun permission(kind: String): String {
+      val perms = permsFor(kind) ?: return "none"
+      if (perms.isEmpty()) return "granted" // not needed on this Android version
+      return if (perms.any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) "granted" else "ask"
+    }
+
+    @JavascriptInterface fun requestPermission(kind: String) {
+      val perms = permsFor(kind) ?: return
+      val code = if (kind == "notifications") REQ_NOTIFY else REQ_LOCATION
+      if (kind == "notifications") prefs().edit().putBoolean("asked_notifications", true).apply()
+      runOnUiThread {
+        if (perms.isEmpty()) reportPermission(kind, true) else requestPermissions(perms, code)
+      }
+    }
+
+    @JavascriptInterface fun flag(name: String): Boolean =
+      FLAG.matches(name) && prefs().getBoolean("flag_$name", false)
+
+    @JavascriptInterface fun setFlag(name: String, on: Boolean) {
+      if (FLAG.matches(name)) prefs().edit().putBoolean("flag_$name", on).apply()
+    }
+
     @JavascriptInterface fun takeLaunchRecap(): String {
       val kind = launchRecap ?: return ""
       launchRecap = null
       return kind
     }
+  }
+
+  private fun permsFor(kind: String): Array<String>? = when (kind) {
+    "notifications" -> if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
+    "location" -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    else -> null
+  }
+
+  private fun reportPermission(kind: String, granted: Boolean) {
+    webView?.post {
+      webView?.evaluateJavascript("window.CCW && CCW.onPermission && CCW.onPermission('$kind', $granted)", null)
+    }
+  }
+
+  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    val kind = when (requestCode) { REQ_NOTIFY -> "notifications"; REQ_LOCATION -> "location"; else -> return }
+    reportPermission(kind, grantResults.any { it == PackageManager.PERMISSION_GRANTED })
+  }
+
+  companion object {
+    private const val REQ_NOTIFY = 21
+    private const val REQ_LOCATION = 22
+    private val FLAG = Regex("^[a-z_]{1,32}$")
   }
 
   // Android 13+ needs the user's OK to post notifications. Asked the first

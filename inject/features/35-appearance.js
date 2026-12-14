@@ -141,6 +141,15 @@ CCW.feature('appearance', function (CCW) {
     body.appendChild(modeCard);
     body.appendChild(themeCard);
     body.appendChild(el('p', 'ccw-fine', 'The theme colours buttons, links and the tab bar. Your recaps keep their own colours.'));
+    if (CCW.setup) {
+      var again = el('button', 'ccw-btn ccw-btn-secondary ccw-setup-again', 'Run the setup again');
+      again.type = 'button';
+      again.addEventListener('click', function () {
+        history.back();
+        setTimeout(function () { CCW.setup.open(); }, 120);
+      });
+      body.appendChild(again);
+    }
     sheet.appendChild(bar);
     sheet.appendChild(body);
     document.body.appendChild(sheet);
@@ -176,7 +185,7 @@ CCW.feature('appearance', function (CCW) {
     return true;
   }
 
-  CCW.appearance = { open: open };
+  CCW.appearance = { open: open, current: current, set: save, THEMES: THEMES };
 
   var container = document.getElementById('submenu_container');
   if (!addMenuEntries() && container) {

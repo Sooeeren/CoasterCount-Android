@@ -1,0 +1,501 @@
+/*
+ * Setup wizard (features/36-setup.js). Each step is a full-bleed colour
+ * field (--su-color, text --su-ink) that blends into the next; steps slide
+ * in, their parts rise one after another. Same in light and dark mode.
+ */
+
+html.ccw-app .ccw-setup {
+  --su-color: #7a2cff;
+  --su-ink: #ffffff;
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--su-color);
+  color: var(--su-ink);
+  font-family: Montserrat, system-ui, sans-serif;
+  text-align: left;
+  transition: background-color 600ms ease, color 400ms ease;
+  animation: ccw-su-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+html.ccw-app .ccw-setup.is-leaving { animation: ccw-su-out 380ms ease forwards; }
+@keyframes ccw-su-in { from { opacity: 0; transform: scale(1.04); } }
+@keyframes ccw-su-out { to { opacity: 0; transform: scale(0.96); } }
+
+/* reset the site's element styles inside */
+html.ccw-app .ccw-setup p,
+html.ccw-app .ccw-setup h2,
+html.ccw-app .ccw-setup b,
+html.ccw-app .ccw-setup span { margin: 0; padding: 0; color: inherit; font-size: inherit; font-weight: inherit; }
+html.ccw-app .ccw-setup button {
+  margin: 0;
+  font-family: inherit;
+  background-image: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.ccw-app .ccw-setup button::before,
+html.ccw-app .ccw-setup button::after { content: none !important; }
+
+/* drifting light blobs */
+html.ccw-app .ccw-su-blob {
+  position: absolute;
+  top: -20vh;
+  right: -30vw;
+  width: 90vw;
+  height: 90vw;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.32), transparent 65%);
+  pointer-events: none;
+  animation: ccw-su-drift 14s ease-in-out infinite alternate;
+}
+html.ccw-app .ccw-su-blob-b {
+  top: auto;
+  right: auto;
+  bottom: -30vh;
+  left: -40vw;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.22), transparent 65%);
+  animation-duration: 18s;
+}
+@keyframes ccw-su-drift { to { transform: translate(-12vw, 8vh) scale(1.15); } }
+
+/* top bar: back, progress, skip */
+html.ccw-app .ccw-su-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(var(--ccw-sat) + 6px) 8px 0;
+}
+html.ccw-app .ccw-setup button.ccw-su-back,
+html.ccw-app .ccw-setup button.ccw-su-skip {
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent !important;
+  color: inherit !important;
+  font-size: 15px;
+  font-weight: 800;
+}
+html.ccw-app .ccw-setup button.ccw-su-back { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+html.ccw-app .ccw-su-back svg { width: 26px; height: 26px; }
+html.ccw-app .ccw-setup button.ccw-su-skip[hidden] { visibility: hidden; display: inline-flex; }
+html.ccw-app .ccw-su-dots { flex: 1 1 auto; display: flex; justify-content: center; gap: 6px; }
+html.ccw-app .ccw-su-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.3;
+  transition: width 400ms cubic-bezier(0.2, 1.4, 0.4, 1), opacity 300ms;
+}
+html.ccw-app .ccw-su-dots i.done { opacity: 0.6; }
+html.ccw-app .ccw-su-dots i.now { width: 28px; opacity: 1; }
+
+/* steps */
+html.ccw-app .ccw-su-stage { position: relative; z-index: 1; flex: 1 1 auto; }
+html.ccw-app .ccw-su-step {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 8px 28px 12px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  opacity: 0;
+  transform: translateX(60px);
+  transition: opacity 380ms ease, transform 520ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  pointer-events: none;
+}
+html.ccw-app .ccw-su-step.from-left { transform: translateX(-60px); }
+html.ccw-app .ccw-su-step.is-in { opacity: 1; transform: none; pointer-events: auto; }
+html.ccw-app .ccw-su-step.is-out-left { opacity: 0; transform: translateX(-60px); }
+html.ccw-app .ccw-su-step.is-out-right { opacity: 0; transform: translateX(60px); }
+
+html.ccw-app .ccw-su-step.is-in > * { animation: ccw-su-rise 700ms cubic-bezier(0.2, 1.25, 0.4, 1) both; }
+html.ccw-app .ccw-su-step.is-in > :nth-child(2) { animation-delay: 80ms; }
+html.ccw-app .ccw-su-step.is-in > :nth-child(3) { animation-delay: 160ms; }
+html.ccw-app .ccw-su-step.is-in > :nth-child(4) { animation-delay: 240ms; }
+html.ccw-app .ccw-su-step.is-in > :nth-child(5) { animation-delay: 320ms; }
+html.ccw-app .ccw-su-step.is-in > :nth-child(n+6) { animation-delay: 400ms; }
+@keyframes ccw-su-rise { from { opacity: 0; transform: translateY(36px); } }
+
+html.ccw-app .ccw-setup .ccw-su-kicker {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+html.ccw-app .ccw-setup .ccw-su-title {
+  margin-top: 8px;
+  font-size: clamp(34px, 10.5vw, 52px);
+  font-weight: 900;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: inherit !important;
+  outline: none;
+}
+html.ccw-app .ccw-setup .ccw-su-text {
+  margin-top: 14px;
+  max-width: 26em;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  opacity: 0.9;
+}
+html.ccw-app .ccw-setup .ccw-su-status {
+  min-height: 22px;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+html.ccw-app .ccw-setup .ccw-su-status.is-ok {
+  align-self: flex-start;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--su-ink);
+  color: var(--su-color);
+  animation: ccw-su-pop 500ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes ccw-su-pop { from { transform: scale(0.4); opacity: 0; } }
+
+/* footer buttons */
+html.ccw-app .ccw-su-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 24px calc(var(--ccw-sab) + 18px);
+}
+html.ccw-app .ccw-setup button.ccw-su-next {
+  min-height: 56px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--su-ink) !important;
+  color: var(--su-color) !important;
+  font-size: 17px;
+  font-weight: 900;
+  transition: background-color 600ms ease, color 600ms ease, transform 120ms ease;
+}
+html.ccw-app .ccw-setup button.ccw-su-next:active { transform: scale(0.97); }
+html.ccw-app .ccw-setup button.ccw-su-secondary {
+  min-height: 48px;
+  border: 0;
+  background: transparent !important;
+  color: inherit !important;
+  font-size: 15px;
+  font-weight: 800;
+}
+html.ccw-app .ccw-setup button.ccw-su-secondary[hidden] { display: block; visibility: hidden; }
+
+/* art area: takes the free space above the text */
+html.ccw-app .ccw-setup .ccw-su-art {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
+  margin: 0 -28px;
+}
+
+/* 1 · welcome: a cart on a self-drawing track */
+html.ccw-app .ccw-su-coaster { position: absolute; left: 0; top: 50%; width: 100%; height: 60%; transform: translateY(-50%); overflow: visible; }
+html.ccw-app .ccw-su-rail {
+  fill: none;
+  stroke: #c6f432;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ccw-su-draw 1300ms cubic-bezier(0.6, 0, 0.2, 1) 200ms forwards;
+}
+html.ccw-app .ccw-su-ties {
+  fill: none;
+  stroke: #c6f432;
+  stroke-width: 18;
+  stroke-dasharray: 2 13;
+  opacity: 0;
+  animation: ccw-su-fade 500ms ease 1100ms forwards;
+}
+@keyframes ccw-su-draw { to { stroke-dashoffset: 0; } }
+@keyframes ccw-su-fade { to { opacity: 0.35; } }
+html.ccw-app .ccw-su-cart { fill: #ffffff; opacity: 0; animation: ccw-su-fade-full 300ms ease 1000ms forwards; }
+html.ccw-app .ccw-su-cart circle { fill: #0d0d12; }
+@keyframes ccw-su-fade-full { to { opacity: 1; } }
+html.ccw-app .ccw-su-spark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  animation: ccw-su-twinkle 3s ease-in-out var(--d) infinite;
+}
+@keyframes ccw-su-twinkle { 50% { opacity: 0.8; transform: scale(1.6); } }
+html.ccw-app .ccw-su-words span {
+  display: inline-block;
+  animation: ccw-su-word 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation-delay: calc(250ms + var(--i) * 110ms);
+}
+@keyframes ccw-su-word { from { opacity: 0; transform: translateY(0.6em) rotate(6deg); } }
+
+/* 2 · look: a phone that previews the theme */
+html.ccw-app .ccw-su-phone {
+  align-self: center;
+  flex: 0 0 auto;
+  width: 150px;
+  height: 230px;
+  margin: auto 0 22px;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: #0d0d12;
+  box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.45);
+  transform: rotate(-6deg);
+}
+html.ccw-app .ccw-su-step.is-in > .ccw-su-phone.is-pop { animation: ccw-su-wobble 600ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes ccw-su-wobble { 0% { transform: rotate(-6deg) scale(0.92); } 100% { transform: rotate(-6deg) scale(1); } }
+html.ccw-app .ccw-su-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  height: 100%;
+  padding: 18px 12px;
+  box-sizing: border-box;
+  border-radius: 21px;
+  background: #f4f5f7;
+  transition: background-color 400ms ease;
+}
+html.ccw-app .ccw-su-phone.is-dark .ccw-su-screen { background: #14161c; }
+html.ccw-app .ccw-su-screen > span { display: block; border-radius: 4px; transition: background-color 400ms ease; }
+html.ccw-app .ccw-su-m-head { width: 70%; height: 12px; background: #141922; }
+html.ccw-app .ccw-su-m-line { width: 100%; height: 7px; background: #cfd4dc; }
+html.ccw-app .ccw-su-screen > .ccw-su-m-short { width: 60%; }
+html.ccw-app .ccw-su-m-link { width: 45%; height: 7px; background: var(--ccw-link); }
+html.ccw-app .ccw-su-screen > .ccw-su-m-btn { width: 70%; height: 22px; margin-top: 4px; border-radius: 11px; background: var(--ccw-brand); }
+html.ccw-app .ccw-su-phone.is-dark .ccw-su-m-head { background: #e8eaf0; }
+html.ccw-app .ccw-su-phone.is-dark .ccw-su-m-line { background: #3a3f4b; }
+html.ccw-app .ccw-su-screen > .ccw-su-m-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 26px;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+html.ccw-app .ccw-su-phone.is-dark .ccw-su-m-bar { background: #23262e; }
+html.ccw-app .ccw-su-m-bar i { width: 8px; height: 8px; border-radius: 50%; background: #9aa1ad; }
+html.ccw-app .ccw-su-m-bar i.ccw-su-m-tab { width: 28px; height: 14px; border-radius: 7px; background: var(--ccw-accent-0); }
+
+html.ccw-app .ccw-su-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 18px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.14);
+}
+html.ccw-app .ccw-setup .ccw-su-seg button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent !important;
+  color: inherit !important;
+  font-size: 15px;
+  font-weight: 800;
+}
+html.ccw-app .ccw-setup .ccw-su-seg button[aria-checked="true"] { background: var(--su-ink) !important; color: var(--su-color) !important; }
+html.ccw-app .ccw-su-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+html.ccw-app .ccw-setup button.ccw-su-swatch {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 3px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--a) 0 50%, var(--b) 50% 100%) !important;
+  transition: transform 300ms cubic-bezier(0.2, 1.6, 0.4, 1), border-color 200ms;
+  animation: ccw-su-pop 500ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(350ms + var(--i) * 50ms);
+}
+html.ccw-app .ccw-setup button.ccw-su-swatch[aria-checked="true"] { border-color: var(--su-ink); transform: scale(1.15); }
+
+/* 3 · recaps: a bell and a notification sliding in */
+html.ccw-app .ccw-setup .ccw-su-notif-art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+html.ccw-app .ccw-su-bell {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--su-ink);
+  color: var(--su-color);
+  transform-origin: 50% 10%;
+  animation: ccw-su-ring 2.6s ease-in-out 600ms infinite;
+}
+html.ccw-app .ccw-su-bell svg { width: 44px; height: 44px; }
+@keyframes ccw-su-ring {
+  0%, 40%, 100% { transform: rotate(0); }
+  5% { transform: rotate(16deg); } 10% { transform: rotate(-14deg); } 15% { transform: rotate(10deg); }
+  20% { transform: rotate(-6deg); } 25% { transform: rotate(3deg); }
+}
+html.ccw-app .ccw-su-notif {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 56px);
+  max-width: 360px;
+  padding: 14px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: #ffffff;
+  color: #141922;
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.4);
+  animation: ccw-su-drop 800ms cubic-bezier(0.2, 1.4, 0.4, 1) 450ms both;
+}
+@keyframes ccw-su-drop { from { opacity: 0; transform: translateY(-60px) scale(0.9); } }
+html.ccw-app .ccw-su-notif-icon { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; background: #7a2cff; color: #fff; }
+html.ccw-app .ccw-su-notif-icon svg { width: 24px; height: 24px; }
+html.ccw-app .ccw-setup .ccw-su-notif b { display: block; font-size: 15px; font-weight: 800; }
+html.ccw-app .ccw-setup .ccw-su-notif span { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: #5a6372; }
+
+/* 4 · nearby: a pin dropping on a dotted map, with radar rings */
+html.ccw-app .ccw-setup .ccw-su-map {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.5px, transparent 1.6px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 40%, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 40%, transparent 72%);
+}
+html.ccw-app .ccw-su-ring {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border: 3px solid #c6f432;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ccw-su-radar 2.4s ease-out infinite;
+  animation-delay: calc(900ms + var(--i) * 800ms);
+}
+@keyframes ccw-su-radar { 0% { opacity: 0.9; transform: scale(0.4); } 100% { opacity: 0; transform: scale(4.5); } }
+html.ccw-app .ccw-su-park {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #ff3d8b;
+  box-shadow: 0 0 0 4px rgba(255, 61, 139, 0.3);
+  animation: ccw-su-pop 500ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(1200ms + var(--i) * 140ms);
+}
+html.ccw-app .ccw-su-pin {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 64px;
+  height: 64px;
+  margin: -60px 0 0 -32px;
+  color: #c6f432;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+  animation: ccw-su-pin 900ms cubic-bezier(0.3, 1.5, 0.5, 1) 300ms both;
+}
+html.ccw-app .ccw-su-pin svg { width: 100%; height: 100%; }
+@keyframes ccw-su-pin { from { opacity: 0; transform: translateY(-140px); } }
+
+/* 5 · account: a ticket */
+html.ccw-app .ccw-su-ticket {
+  position: relative;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(300px, 80vw);
+  margin: auto 0 26px;
+  padding: 22px 30px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: #0d0d12;
+  color: #ffffff;
+  transform: rotate(-5deg);
+  -webkit-mask: radial-gradient(circle 14px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 14px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 14px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle 14px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+html.ccw-app .ccw-su-step.is-in > .ccw-su-ticket { animation: ccw-su-ticket 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes ccw-su-ticket { from { opacity: 0; transform: translateY(80px) rotate(12deg); } }
+html.ccw-app .ccw-setup .ccw-su-ticket-k { font-size: 12px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #ffb000; }
+html.ccw-app .ccw-setup .ccw-su-ticket b { font-size: 30px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; overflow-wrap: anywhere; }
+html.ccw-app .ccw-setup .ccw-su-ticket-s { padding-top: 10px; border-top: 2px dashed rgba(255, 255, 255, 0.3); font-size: 14px; font-weight: 700; color: #c6f432; }
+
+/* 6 · done: confetti burst and a check that draws itself */
+html.ccw-app .ccw-su-burst { position: relative; flex: 1 1 auto; min-height: 220px; display: grid; place-items: center; }
+html.ccw-app .ccw-su-burst i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 16px;
+  margin: -8px 0 0 -5px;
+  border-radius: 2px;
+  opacity: 0;
+}
+html.ccw-app .ccw-su-step.is-in .ccw-su-burst i { animation: ccw-su-confetti 1400ms cubic-bezier(0.1, 0.8, 0.3, 1) 450ms both; }
+@keyframes ccw-su-confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), calc(var(--ty) + 60px)) rotate(var(--r)); }
+}
+html.ccw-app .ccw-su-check { width: 120px; height: 120px; overflow: visible; }
+html.ccw-app .ccw-su-check-ring { fill: #c6f432; stroke: none; transform-origin: 50% 50%; transform-box: fill-box; }
+html.ccw-app .ccw-su-step.is-in .ccw-su-check-ring { animation: ccw-su-pop 600ms cubic-bezier(0.2, 1.6, 0.4, 1) 150ms both; }
+html.ccw-app .ccw-su-check-mark {
+  fill: none;
+  stroke: #0d0d12;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+html.ccw-app .ccw-su-step.is-in .ccw-su-check-mark { animation: ccw-su-draw 500ms ease 550ms forwards; }
+
+/* "Run the setup again" in the Appearance sheet */
+html.ccw-app .ccw-sheet button.ccw-setup-again {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border: 1px solid var(--ccw-line);
+  border-radius: 999px;
+  background: var(--ccw-surface) !important;
+  color: var(--ccw-link) !important;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ccw-app .ccw-setup,
+  html.ccw-app .ccw-setup * { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  html.ccw-app .ccw-su-rail { stroke-dashoffset: 0; }
+}
