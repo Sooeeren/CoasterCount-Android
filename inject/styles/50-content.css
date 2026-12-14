@@ -327,3 +327,24 @@ html.ccw-app #main_content img.original_fit {
     border-color: var(--ccw-line) !important;
   }
 }
+
+/* ── dark mode leftovers from the site's light-only styles ───────────── */
+@media (prefers-color-scheme: dark) {
+  /* Some pages (search) give #main_content.content a white background. */
+  html.ccw-app #main_content.content {
+    background-color: transparent !important;
+  }
+  /* The ⓘ / RCDB / photo buttons are masks filled with the site's dark
+     blue: too dim on dark surfaces. */
+  html.ccw-app #main_content .openi,
+  html.ccw-app #main_content .openr,
+  html.ccw-app #main_content .openp,
+  html.ccw-app #popup .openi {
+    background-color: var(--ccw-link) !important;
+  }
+  /* Black glyphs (park/showman markers next to headings). */
+  html.ccw-app #main_content svg.fill_color_black,
+  html.ccw-app #main_content .fill_color_black svg {
+    fill: var(--ccw-text) !important;
+  }
+}

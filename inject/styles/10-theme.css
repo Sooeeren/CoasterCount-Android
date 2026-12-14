@@ -27,6 +27,12 @@ html.ccw-app {
   --ccw-link: #004a80;
   --ccw-focus: rgba(0, 74, 128, 0.28);
 
+  /* System bar insets. Newer WebViews report them through env(); older ones
+     (before ~Chrome 120) report 0 under edge-to-edge, so MainActivity also
+     passes the real values in (core.js sets --ccw-native-*). */
+  --ccw-sat: max(env(safe-area-inset-top, 0px), var(--ccw-native-sat, 0px));
+  --ccw-sab: max(env(safe-area-inset-bottom, 0px), var(--ccw-native-sab, 0px));
+
   --ccw-radius: 12px;
   --ccw-radius-sm: 8px;
   --ccw-tap: 48px;               /* minimum touch target */
@@ -39,7 +45,7 @@ html.ccw-app {
   /* floating bottom nav (20-chrome): a pill hovering above the gesture bar.
      --ccw-tabbar-space is what page content must leave free at the bottom. */
   --ccw-tabbar-gap: 12px;
-  --ccw-tabbar-space: calc(var(--ccw-tabbar-h) + 2 * var(--ccw-tabbar-gap) + env(safe-area-inset-bottom, 0px));
+  --ccw-tabbar-space: calc(var(--ccw-tabbar-h) + 2 * var(--ccw-tabbar-gap) + var(--ccw-sab));
   --ccw-tabbar-h: 64px;
   --ccw-tabbar-bg: var(--ccw-surface);
   --ccw-tabbar-line: var(--ccw-line);

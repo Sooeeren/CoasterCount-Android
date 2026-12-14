@@ -17,7 +17,7 @@
 html.ccw-app body > header {
   position: sticky;
   /* body is padded by the status-bar inset (00-app-base); stick below it */
-  top: env(safe-area-inset-top, 0px);
+  top: var(--ccw-sat);
   z-index: 50;
   display: flex;
   align-items: center;
@@ -37,7 +37,7 @@ html.ccw-app body::before {
   content: "";
   position: fixed;
   inset: 0 0 auto 0;
-  height: env(safe-area-inset-top, 0px);
+  height: var(--ccw-sat);
   background: var(--ccw-surface);
   z-index: 51;
 }
@@ -93,7 +93,7 @@ html.ccw-app body > header > nav:not(:first-of-type):not(.hide_mobile) {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--ccw-tabbar-gap) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--ccw-tabbar-gap) + var(--ccw-sab));
   z-index: 50;
   display: flex;
   align-items: center;
@@ -209,7 +209,7 @@ html.ccw-app body > header > nav:not(.ccw-menu-open) > .ccw-tab-current .ccw-tab
    is set by 40-bottom-nav.js from the viewport height, not from focus: pages
    like Search focus their field on load without opening the keyboard. */
 html.ccw-app.ccw-keyboard body > header > nav:not(:first-of-type):not(.hide_mobile) {
-  transform: translateY(calc(100% + 2 * var(--ccw-tabbar-gap) + env(safe-area-inset-bottom, 0px)));
+  transform: translateY(calc(100% + 2 * var(--ccw-tabbar-gap) + var(--ccw-sab)));
   opacity: 0;
   pointer-events: none;
 }
@@ -223,7 +223,7 @@ html.ccw-app.ccw-keyboard body > header > nav:not(:first-of-type):not(.hide_mobi
    anonymous to signed-in users, so "signed out" = anonymous AND no profile
    tab (menu_user) in the header. */
 html.ccw-app body.anonymous:not(:has(> header use[*|href$="#menu_user"])) {
-  --ccw-tabbar-space: calc(12px + env(safe-area-inset-bottom, 0px));
+  --ccw-tabbar-space: calc(12px + var(--ccw-sab));
 }
 html.ccw-app body.anonymous:not(:has(> header use[*|href$="#menu_user"])) > header > nav:not(:first-of-type),
 html.ccw-app body.anonymous:not(:has(> header use[*|href$="#menu_user"])) #submenu_container {
@@ -254,7 +254,7 @@ html.ccw-app #submenu_container > div.menu {
   transform-origin: bottom center;
   animation: ccw-menu-in 220ms var(--ccw-ease);
   /* Signed-in menus are long (Account, More): scroll inside the sheet. */
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--ccw-header-h) - var(--ccw-tabbar-space) - 8px);
+  max-height: calc(100dvh - var(--ccw-sat) - var(--ccw-header-h) - var(--ccw-tabbar-space) - 8px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -263,7 +263,7 @@ html.ccw-app #submenu_container > div.menu {
 }
 /* With the bar hidden while typing (search), the sheet drops to the bottom. */
 html.ccw-app.ccw-keyboard #submenu_container > div.menu {
-  bottom: calc(var(--ccw-tabbar-gap) + env(safe-area-inset-bottom, 0px)) !important;
+  bottom: calc(var(--ccw-tabbar-gap) + var(--ccw-sab)) !important;
 }
 @media (prefers-reduced-motion: reduce) {
   html.ccw-app #submenu_container > div.menu { animation: none; }

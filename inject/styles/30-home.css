@@ -123,6 +123,19 @@ html.ccw-app .ccw-home-actions .ccw-secondary {
   color: #ffffff !important;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
+/* On the current home (text section on the page background, no photo). */
+html.ccw-app .ccw-home-actions.ccw-on-page {
+  margin: 20px 0 28px;
+}
+html.ccw-app .ccw-home-actions.ccw-on-page .ccw-primary {
+  background: var(--ccw-brand);
+  color: var(--ccw-on-brand) !important;
+}
+html.ccw-app .ccw-home-actions.ccw-on-page .ccw-secondary {
+  background: transparent;
+  color: var(--ccw-link) !important;
+  box-shadow: inset 0 0 0 1.5px var(--ccw-line);
+}
 
 /* Signed in: the photo runs full-bleed to the bottom edge, behind the
    floating nav.
@@ -183,7 +196,7 @@ html.ccw-app body:not(.anonymous):has(#stage) > footer use {
    the footer links in a slim strip below it. */
 html.ccw-app body.anonymous:has(#stage) > footer {
   flex: 0 0 auto;
-  padding: 4px 16px calc(4px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 16px calc(4px + var(--ccw-sab));
 }
 html.ccw-app body.anonymous:has(#stage) > footer .font_small,
 html.ccw-app body.anonymous:has(#stage) > footer nav:empty {

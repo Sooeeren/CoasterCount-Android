@@ -116,8 +116,21 @@ function markDocument() {
   var root = document.documentElement;
   if (!root) return false;
   root.classList.add('ccw-app', 'ccw-' + CCW.platform);
+  CCW.applyInsets();
   return true;
 }
+
+// System bar heights from MainActivity (older WebViews report 0 for the CSS
+// safe-area insets under edge-to-edge). 10-theme.css takes the larger value.
+CCW.applyInsets = function () {
+  var bridge = window.CCWNative;
+  var root = document.documentElement;
+  if (!bridge || !root) return;
+  try {
+    root.style.setProperty('--ccw-native-sat', bridge.top() + 'px');
+    root.style.setProperty('--ccw-native-sab', bridge.bottom() + 'px');
+  } catch (e) {}
+};
 
 // ── lifecycle ───────────────────────────────────────────────────────────────
 var domReady = false;

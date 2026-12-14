@@ -215,12 +215,15 @@
   // apply) and opened on touch. When the site's own script has run (tabs get
   // class "menu"), the clones are dropped and the real menus take over.
   // The originals are left alone: the site moves them by position.
+  // Signed out the whole bar is hidden (20-chrome.css), so this only matters
+  // signed in.
   var earlyOpen = null; // { tab, menu } of the open stand-in menu
   var earlyTabs = [];
 
   function closeEarly() {
     if (!earlyOpen) return;
     earlyOpen.menu.style.display = 'none';
+    earlyOpen.menu.classList.remove('animate');
     earlyOpen.tab.setAttribute('aria-expanded', 'false');
     earlyOpen.tab.classList.remove('ccw-tab-open');
     var bar = earlyOpen.tab.parentNode;
@@ -254,6 +257,7 @@
         closeEarly();
         if (wasOpen) return;
         clone.style.display = 'block';
+        clone.classList.add('animate'); // the site's menus sit at half opacity without it
         tab.setAttribute('aria-expanded', 'true');
         tab.classList.add('ccw-tab-open');
         bar.classList.add('ccw-menu-open');

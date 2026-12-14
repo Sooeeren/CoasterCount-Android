@@ -56,7 +56,7 @@ html.ccw-app .ccw-sheet {
   z-index: 3000;
   display: flex;
   flex-direction: column;
-  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  padding: 0 0 var(--ccw-sab);
   background: var(--ccw-bg);
   color: var(--ccw-text);
   font-family: Montserrat, system-ui, sans-serif;
@@ -73,8 +73,8 @@ html.ccw-app .ccw-sheet-bar {
   justify-content: space-between;
   flex: 0 0 auto;
   /* the bar also fills the status-bar strip above it */
-  height: calc(var(--ccw-header-h) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 8px 0 20px;
+  height: calc(var(--ccw-header-h) + var(--ccw-sat));
+  padding: var(--ccw-sat) 8px 0 20px;
   box-sizing: border-box;
   background: var(--ccw-surface);
   border-bottom: 1px solid var(--ccw-line);

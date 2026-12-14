@@ -21,7 +21,7 @@ html.ccw-app {
 html.ccw-app body {
   /* Kill the rubber-band glow at the scroll edges. */
   overscroll-behavior-y: none;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--ccw-sat);
   /* bottom inset is added to the footer instead, so it fills the gesture bar */
 
   /* Sticky footer the robust way: the site gives #main_content a fixed
@@ -72,7 +72,7 @@ html.ccw-app body {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: var(--ccw-tabbar-space, calc(12px + env(safe-area-inset-bottom)));
+  bottom: var(--ccw-tabbar-space, calc(12px + var(--ccw-sab)));
   z-index: 2147483647;
   padding: 12px 16px;
   border-radius: 16px;

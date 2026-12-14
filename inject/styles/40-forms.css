@@ -16,7 +16,7 @@ html.ccw-app #popup {
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+  padding: var(--ccw-sat) 0 var(--ccw-sab) !important;
   border-radius: 0 !important;
   box-sizing: border-box;
   overflow-y: auto;
