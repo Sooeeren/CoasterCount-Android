@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon (white silhouette): a coaster hill with a car. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,19 C5,19 6,6 10,6 C14,6 14,14 17,14 C19,14 20,12 22,12 L22,14 C20.6,14 19.6,16 17,16 C13,16 12.8,8 10,8 C7.4,8 6.6,21 2,21 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.5,8.2 L11.3,4.6 L13.4,6.8 L9.6,10.4 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,21 L5.5,21 L5.5,23 L4,23 Z M8.2,14 L9.7,14 L9.7,23 L8.2,23 Z M16.2,16 L17.7,16 L17.7,23 L16.2,23 Z" />
+</vector>

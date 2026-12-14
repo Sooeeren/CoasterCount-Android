@@ -1,0 +1,833 @@
+/*
+ * Day / year recap (features/45-recap.js): a full-screen story, one slide
+ * at a time, each on its own saturated colour field with oversized numbers.
+ * Same in light and dark mode: it's a poster, not a page.
+ */
+
+html.ccw-app .ccw-recap {
+  --rc-bg: #241a5c;
+  --rc-glow: #6a4bd6;
+  --rc-ink: #ffffff;
+  --rc-soft: rgba(255, 255, 255, 0.78);
+  --rc-chip: rgba(255, 255, 255, 0.16);
+
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow: hidden;
+  background: var(--rc-bg);
+  color: var(--rc-ink);
+  font-family: Montserrat, system-ui, sans-serif;
+  text-align: left;
+  transition: background-color 500ms var(--ccw-ease);
+  animation: ccw-recap-in 320ms var(--ccw-ease);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+@keyframes ccw-recap-in { from { opacity: 0; transform: scale(0.97); } }
+
+/* Colour fields: a deep base plus one soft glow, per slide theme. */
+html.ccw-app .ccw-recap.theme-violet  { --rc-bg: #241a5c; --rc-glow: #7b5cf0; }
+html.ccw-app .ccw-recap.theme-pink    { --rc-bg: #5c1238; --rc-glow: #f0479f; }
+html.ccw-app .ccw-recap.theme-orange  { --rc-bg: #5a2308; --rc-glow: #ff8a3d; }
+html.ccw-app .ccw-recap.theme-teal    { --rc-bg: #06393f; --rc-glow: #23c4cf; }
+html.ccw-app .ccw-recap.theme-gold    { --rc-bg: #4a3500; --rc-glow: #ffc93c; }
+html.ccw-app .ccw-recap.theme-blue,
+html.ccw-app .ccw-recap.theme-brand   { --rc-bg: #002a4a; --rc-glow: #2f8fe0; }
+html.ccw-app .ccw-recap.theme-green   { --rc-bg: #0f3a1a; --rc-glow: #4fd46b; }
+html.ccw-app .ccw-recap.theme-summary { --rc-bg: #121521; --rc-glow: #6a4bd6; }
+
+html.ccw-app .ccw-recap-stage {
+  position: absolute;
+  inset: 0;
+}
+
+html.ccw-app .ccw-recap-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--ccw-sat) + 72px) 28px calc(var(--ccw-sab) + 56px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  background:
+    radial-gradient(120% 70% at 85% 8%, color-mix(in srgb, var(--rc-glow) 70%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in srgb, var(--rc-glow) 35%, transparent), transparent 70%);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(24px);
+  transition: opacity 360ms var(--ccw-ease), transform 480ms var(--ccw-ease), visibility 0s 480ms;
+}
+html.ccw-app .ccw-recap-slide.from-left { transform: translateX(-24px); }
+html.ccw-app .ccw-recap-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 360ms var(--ccw-ease), transform 480ms var(--ccw-ease), visibility 0s;
+}
+html.ccw-app .ccw-recap-slide.ccw-recap-solo { opacity: 1; visibility: visible; transform: none; }
+
+html.ccw-app .ccw-recap-inner {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+/* Children rise in one after another on each slide. */
+html.ccw-app .ccw-recap-slide.is-active .ccw-recap-inner > * {
+  animation: ccw-recap-rise 560ms var(--ccw-ease) both;
+}
+html.ccw-app .ccw-recap-slide.is-active .ccw-recap-inner > :nth-child(2) { animation-delay: 80ms; }
+html.ccw-app .ccw-recap-slide.is-active .ccw-recap-inner > :nth-child(3) { animation-delay: 180ms; }
+html.ccw-app .ccw-recap-slide.is-active .ccw-recap-inner > :nth-child(4) { animation-delay: 280ms; }
+html.ccw-app .ccw-recap-slide.is-active .ccw-recap-inner > :nth-child(n+5) { animation-delay: 380ms; }
+@keyframes ccw-recap-rise { from { opacity: 0; transform: translateY(18px); } }
+
+/* ── type ─────────────────────────────────────────────────────────────── */
+
+html.ccw-app .ccw-recap p,
+html.ccw-app .ccw-recap h2,
+html.ccw-app .ccw-recap ol {
+  margin: 0;
+  padding: 0;
+  color: inherit !important;
+  text-align: left !important;
+  background: none;
+}
+
+html.ccw-app .ccw-recap-kicker {
+  margin-bottom: 14px !important;
+  color: var(--rc-soft) !important;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+html.ccw-app .ccw-recap-title {
+  margin-bottom: 12px !important;
+  font-size: clamp(30px, 9vw, 44px) !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+html.ccw-app .ccw-recap-year {
+  font-size: clamp(96px, 34vw, 168px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  margin: 4px 0 18px !important;
+}
+html.ccw-app .ccw-recap-big {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 4px 0 14px !important;
+}
+html.ccw-app .ccw-recap-num {
+  font-size: clamp(88px, 30vw, 150px);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+html.ccw-app .ccw-recap-unit {
+  font-size: 26px;
+  font-weight: 700;
+}
+html.ccw-app .ccw-recap-line {
+  margin-top: 8px !important;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+html.ccw-app .ccw-recap-where {
+  color: var(--rc-soft) !important;
+  font-size: 17px;
+}
+html.ccw-app .ccw-recap-small {
+  color: var(--rc-soft) !important;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* ── ranked list ─────────────────────────────────────────────────────── */
+
+html.ccw-app .ccw-recap-rank {
+  list-style: none;
+  margin-top: 18px !important;
+}
+html.ccw-app .ccw-recap-rank li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+html.ccw-app .ccw-recap-rank li:first-child { border-top: 0; }
+html.ccw-app .ccw-recap-rank-n {
+  flex: 0 0 28px;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--rc-glow);
+  filter: brightness(1.4);
+}
+html.ccw-app .ccw-recap-rank-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+html.ccw-app .ccw-recap-rank-name b {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.ccw-app .ccw-recap-rank-name small {
+  overflow: hidden;
+  color: var(--rc-soft);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.ccw-app .ccw-recap-rank-count {
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── bars (types) ────────────────────────────────────────────────────── */
+
+html.ccw-app .ccw-recap-bars {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+html.ccw-app .ccw-recap-bar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--rc-chip);
+  font-weight: 700;
+}
+html.ccw-app .ccw-recap-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  background: var(--rc-glow);
+  opacity: 0.75;
+  transform-origin: left;
+  animation: ccw-recap-grow 700ms var(--ccw-ease) both;
+  animation-delay: calc(300ms + var(--i) * 80ms);
+}
+@keyframes ccw-recap-grow { from { transform: scaleX(0); } }
+html.ccw-app .ccw-recap-bar > span { position: relative; }
+html.ccw-app .ccw-recap-bar-label { text-transform: capitalize; }
+
+/* ── month chart ─────────────────────────────────────────────────────── */
+
+html.ccw-app .ccw-recap-months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: end;
+  gap: 6px;
+  height: 150px;
+  margin: 22px 0 14px;
+}
+html.ccw-app .ccw-recap-month {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+}
+html.ccw-app .ccw-recap-month-bar {
+  width: 100%;
+  height: var(--h);
+  min-height: 3px;
+  border-radius: 6px 6px 3px 3px;
+  background: rgba(255, 255, 255, 0.28);
+  transform-origin: bottom;
+  animation: ccw-recap-rise-bar 700ms var(--ccw-ease) both;
+  animation-delay: calc(250ms + var(--i) * 40ms);
+}
+html.ccw-app .ccw-recap-month.is-top .ccw-recap-month-bar { background: var(--rc-ink); }
+@keyframes ccw-recap-rise-bar { from { transform: scaleY(0); } }
+html.ccw-app .ccw-recap-month-label {
+  color: var(--rc-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ── summary ─────────────────────────────────────────────────────────── */
+
+html.ccw-app .ccw-recap-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 22px 0 26px;
+}
+html.ccw-app .ccw-recap-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--rc-chip);
+}
+html.ccw-app .ccw-recap-cell b {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+html.ccw-app .ccw-recap-cell span {
+  color: var(--rc-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+html.ccw-app .ccw-recap-cell:nth-child(1) { background: color-mix(in srgb, #7b5cf0 55%, transparent); }
+html.ccw-app .ccw-recap-cell:nth-child(2) { background: color-mix(in srgb, #f0479f 45%, transparent); }
+html.ccw-app .ccw-recap-cell:nth-child(3) { background: color-mix(in srgb, #23c4cf 40%, transparent); }
+html.ccw-app .ccw-recap-cell:nth-child(4) { background: color-mix(in srgb, #ff8a3d 45%, transparent); }
+
+html.ccw-app .ccw-recap-pick-label {
+  margin-bottom: 10px !important;
+  color: var(--rc-soft) !important;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+html.ccw-app .ccw-recap-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 -28px;
+  padding: 0 28px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html.ccw-app .ccw-recap-chips::-webkit-scrollbar { display: none; }
+html.ccw-app .ccw-recap button.ccw-recap-chip {
+  flex: 0 0 auto;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--rc-ink) !important;
+  font: 600 14px/1 Montserrat, system-ui, sans-serif;
+  white-space: nowrap;
+}
+html.ccw-app .ccw-recap button.ccw-recap-chip.is-current {
+  border-color: var(--rc-ink);
+  background: var(--rc-ink) !important;
+  color: var(--rc-bg) !important;
+}
+html.ccw-app .ccw-recap .ccw-recap-select {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--rc-ink) !important;
+  font: 600 15px Montserrat, system-ui, sans-serif;
+}
+html.ccw-app .ccw-recap .ccw-recap-select option { color: #141922; }
+
+html.ccw-app .ccw-recap-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 18px;
+  color: var(--rc-ink) !important;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+html.ccw-app .ccw-recap button.ccw-recap-btn {
+  margin-top: 24px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rc-ink) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--rc-bg) !important;
+  font: 700 16px/1 Montserrat, system-ui, sans-serif;
+}
+
+/* ── chrome: progress, close, hint ───────────────────────────────────── */
+
+html.ccw-app .ccw-recap-progress {
+  position: absolute;
+  top: calc(var(--ccw-sat) + 12px);
+  left: 16px;
+  right: 68px;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+html.ccw-app .ccw-recap-progress span {
+  flex: 1 1 0;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.25);
+}
+html.ccw-app .ccw-recap-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--rc-ink);
+  transition: width 360ms var(--ccw-ease);
+}
+html.ccw-app .ccw-recap-progress .done i,
+html.ccw-app .ccw-recap-progress .now i { width: 100%; }
+
+html.ccw-app .ccw-recap button.ccw-recap-close {
+  position: absolute;
+  top: calc(var(--ccw-sat) + 2px);
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--rc-ink) !important;
+}
+html.ccw-app .ccw-recap button.ccw-recap-close:active { background: var(--rc-chip) !important; }
+html.ccw-app .ccw-recap-close svg { width: 24px; height: 24px; }
+
+html.ccw-app .ccw-recap .ccw-recap-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--ccw-sab) + 20px);
+  margin: 0;
+  color: var(--rc-soft) !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center !important;
+  pointer-events: none;
+  transition: opacity 400ms;
+}
+html.ccw-app .ccw-recap-hint.gone { opacity: 0; }
+
+html.ccw-app .ccw-recap-spinner {
+  width: 36px;
+  height: 36px;
+  margin-top: 24px;
+  border: 4px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--rc-ink);
+  border-radius: 50%;
+  animation: ccw-recap-spin 900ms linear infinite;
+}
+@keyframes ccw-recap-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.ccw-app .ccw-recap,
+  html.ccw-app .ccw-recap-slide,
+  html.ccw-app .ccw-recap-slide.is-active .ccw-recap-inner > *,
+  html.ccw-app .ccw-recap-bar::before,
+  html.ccw-app .ccw-recap-month-bar {
+    animation: none !important;
+    transition: none !important;
+  }
+  html.ccw-app .ccw-recap-slide { transform: none !important; }
+}
+
+/* ── day recap: one scrollable page in the app's own colours ─────────── */
+
+html.ccw-app .ccw-recap.ccw-day {
+  --rc-bg: var(--ccw-bg);
+  --rc-ink: var(--ccw-text);
+  --rc-soft: var(--ccw-muted);
+  --rc-chip: var(--ccw-surface-2);
+  --rc-glow: var(--ccw-accent-0);
+  display: flex;
+  flex-direction: column;
+  user-select: text;
+}
+
+html.ccw-app .ccw-day-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  height: calc(var(--ccw-header-h) + var(--ccw-sat));
+  padding: var(--ccw-sat) 4px 0 20px;
+  box-sizing: border-box;
+  background: var(--ccw-surface);
+  border-bottom: 1px solid var(--ccw-line);
+}
+html.ccw-app .ccw-day-bar h2 {
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--ccw-text) !important;
+  font-size: 20px !important;
+  font-weight: 700;
+  text-align: left !important;
+}
+html.ccw-app .ccw-day .ccw-day-bar button.ccw-recap-close { position: static; }
+
+html.ccw-app .ccw-day-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: none; /* no edge glow (older WebViews draw an oval) */
+  padding: 16px 16px calc(var(--ccw-sab) + 32px);
+}
+html.ccw-app .ccw-day-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+html.ccw-app .ccw-day-loading .ccw-recap-spinner {
+  border-color: var(--ccw-line);
+  border-top-color: var(--ccw-brand);
+}
+
+html.ccw-app .ccw-day-pick { margin-bottom: 16px; }
+html.ccw-app .ccw-day-pick .ccw-recap-chips { margin: 0 -16px; padding: 0 16px 4px; }
+html.ccw-app .ccw-day .ccw-recap-chip { border-color: var(--ccw-line) !important; }
+html.ccw-app .ccw-day .ccw-recap-select {
+  border-color: var(--ccw-line) !important;
+  background: var(--ccw-surface) !important;
+}
+html.ccw-app .ccw-day .ccw-recap-select option { color: inherit; }
+
+/* Hero: the one loud block on the page. */
+html.ccw-app .ccw-day-hero {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 12px;
+  padding: 22px 22px 24px;
+  border-radius: 24px;
+  background:
+    radial-gradient(110% 80% at 100% 0%, #f0479f, transparent 60%),
+    radial-gradient(90% 90% at 0% 100%, #23c4cf, transparent 65%),
+    #4a2fc0;
+  color: #fff;
+  animation: ccw-recap-rise 500ms var(--ccw-ease) both;
+}
+html.ccw-app .ccw-day-hero p,
+html.ccw-app .ccw-day-hero h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  color: inherit !important;
+  text-align: left !important;
+}
+html.ccw-app .ccw-day .ccw-day-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+html.ccw-app .ccw-day .ccw-day-date {
+  margin-top: 4px !important;
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em;
+}
+html.ccw-app .ccw-day .ccw-day-where {
+  margin-top: 4px !important;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+html.ccw-app .ccw-day .ccw-day-total {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 18px !important;
+}
+html.ccw-app .ccw-day .ccw-day-total b {
+  font-size: 84px;
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+html.ccw-app .ccw-day .ccw-day-total span { font-size: 22px; font-weight: 700; }
+html.ccw-app .ccw-day .ccw-day-facts {
+  margin-top: 10px !important;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html.ccw-app .ccw-day-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+html.ccw-app .ccw-day-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--ccw-surface);
+  border: 1px solid var(--ccw-line);
+  animation: ccw-recap-rise 500ms var(--ccw-ease) both;
+}
+html.ccw-app .ccw-day-tile:nth-child(2) { animation-delay: 60ms; }
+html.ccw-app .ccw-day-tile:nth-child(3) { animation-delay: 120ms; }
+html.ccw-app .ccw-day-tile:nth-child(4) { animation-delay: 180ms; }
+html.ccw-app .ccw-day-tile-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+html.ccw-app .ccw-day-tile-0 .ccw-day-tile-label { color: var(--ccw-accent-1); }
+html.ccw-app .ccw-day-tile-1 .ccw-day-tile-label { color: var(--ccw-accent-3); }
+html.ccw-app .ccw-day-tile-2 .ccw-day-tile-label { color: var(--ccw-accent-2); }
+html.ccw-app .ccw-day-tile-3 .ccw-day-tile-label { color: var(--ccw-accent-0); }
+html.ccw-app .ccw-day-tile b {
+  overflow: hidden;
+  color: var(--ccw-text);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+html.ccw-app .ccw-day-tile small {
+  overflow: hidden;
+  color: var(--ccw-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.ccw-app .ccw-day-card {
+  margin-bottom: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--ccw-surface);
+  border: 1px solid var(--ccw-line);
+}
+html.ccw-app .ccw-day-card h4 {
+  margin: 0 0 6px !important;
+  color: var(--ccw-text) !important;
+  font-size: 16px !important;
+  font-weight: 700;
+  text-align: left !important;
+}
+html.ccw-app .ccw-day-rides {
+  list-style: none;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.ccw-app .ccw-day-rides li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ccw-line);
+}
+html.ccw-app .ccw-day-rides li:first-child { border-top: 0; }
+html.ccw-app .ccw-day-ride-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html.ccw-app .ccw-day-ride-name b {
+  color: var(--ccw-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+html.ccw-app .ccw-day-ride-name small {
+  overflow: hidden;
+  color: var(--ccw-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.ccw-app .ccw-day-new {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ccw-accent-3);
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+html.ccw-app .ccw-day-ride-count {
+  position: relative;
+  flex: 0 0 72px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--ccw-surface-2);
+  overflow: hidden;
+}
+html.ccw-app .ccw-day-ride-count::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  background: var(--ccw-accent-1);
+  opacity: 0.85;
+  transform-origin: left;
+  animation: ccw-recap-grow 700ms var(--ccw-ease) both 200ms;
+}
+html.ccw-app .ccw-day-ride-count span {
+  position: relative;
+  display: block;
+  padding-right: 8px;
+  color: var(--ccw-text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 28px;
+  text-align: right;
+}
+
+html.ccw-app .ccw-day .ccw-recap-bar { background: var(--ccw-surface-2); color: var(--ccw-text); }
+html.ccw-app .ccw-day .ccw-recap-bar::before { background: var(--ccw-accent-0); opacity: 0.35; }
+
+html.ccw-app .ccw-day .ccw-day-note {
+  margin: 0 !important;
+  color: var(--ccw-muted) !important;
+  font-size: 15px;
+  text-align: center !important;
+}
+html.ccw-app .ccw-day-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--ccw-link) !important;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.ccw-app .ccw-day-hero,
+  html.ccw-app .ccw-day-tile,
+  html.ccw-app .ccw-day-ride-count::before { animation: none !important; }
+}
+
+html.ccw-app .ccw-day-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  padding: 32px 24px;
+  border-radius: 24px;
+  background: var(--ccw-surface);
+  border: 1px solid var(--ccw-line);
+  text-align: center;
+}
+html.ccw-app .ccw-day .ccw-day-empty p,
+html.ccw-app .ccw-day .ccw-day-empty h3 {
+  margin: 0 !important;
+  color: var(--ccw-muted) !important;
+  text-align: center !important;
+}
+html.ccw-app .ccw-day .ccw-day-empty h3 {
+  color: var(--ccw-text) !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+html.ccw-app .ccw-day .ccw-day-empty .ccw-day-empty-icon { font-size: 40px; }
+html.ccw-app .ccw-recap button.ccw-day-empty-btn {
+  margin-top: 12px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ccw-brand) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: var(--ccw-on-brand) !important;
+  font: 700 15px/1 Montserrat, system-ui, sans-serif;
+}
+
+/* Isolation from the site's global element styles: its buttons carry a
+   gloss ::before, its selects a margin. */
+html.ccw-app .ccw-recap button::before,
+html.ccw-app .ccw-recap button::after {
+  content: none !important;
+}
+html.ccw-app .ccw-recap button,
+html.ccw-app .ccw-recap select {
+  filter: none !important;
+  text-shadow: none !important;
+}
+html.ccw-app .ccw-recap select.ccw-recap-select {
+  display: block;
+  margin: 12px 0 0 !important;
+  box-sizing: border-box;
+}
+
+/* ── "Recaps" submenu in the profile menu ────────────────────────────── */
+
+html.ccw-app #submenu_container div.menu a.ccw-menu-recaps .ccw-menu-chevron {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--ccw-muted);
+  transition: transform 200ms var(--ccw-ease);
+}
+html.ccw-app #submenu_container div.menu a.ccw-menu-recaps[aria-expanded="true"] .ccw-menu-chevron {
+  transform: rotate(90deg);
+}
+/* (the menu CSS forces every div in a menu to display:block) */
+html.ccw-app #submenu_container div.menu > div.ccw-menu-sub:not(.is-open) {
+  display: none !important;
+}
+html.ccw-app #submenu_container div.menu > div.ccw-menu-sub {
+  border-top: 1px solid var(--ccw-line) !important;
+  background: var(--ccw-surface-2) !important;
+}
+html.ccw-app #submenu_container div.menu > div.ccw-menu-sub a {
+  min-height: 48px;
+  padding-left: 36px;
+  font-size: 15px;
+}
+html.ccw-app #submenu_container div.menu > div.ccw-menu-sub + a {
+  border-top: 1px solid var(--ccw-line) !important;
+}

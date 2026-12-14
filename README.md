@@ -38,6 +38,9 @@ You can also check any time under **ⓘ / ⋯ → About this app**.
 - **Feels like an app.** A floating bottom nav bar with menus that open above it, a slim logo header, a full-screen login, roomy touch targets and no sideways scrolling.
 - **Light and dark.** Follows your system setting, including the parts of the site that hard-code dark icons.
 - **The home screen fits one screen,** with Log in / Join right there when you're signed out.
+- **Day and year recaps.** Under Recaps in your profile menu: a one-page recap of any ride day (rides, ride of the day, new credits, your time on the rails) and a Wrapped-style story of your year. A notification offers the day recap after 20:00 on days you logged rides, and the year recap from 1 December.
+- **Live wait times** on park pages for the parks [Queue-Times.com](https://queue-times.com/) covers, plus an RCDB button for the park and an "Open on RCDB" button in the RCDB popup.
+- **Shorter menus:** entries that don't help on a phone (Count documentation, Purchases, Our apps) are hidden.
 - **Links to other sites** (RCDB, maps, PayPal, social) open in your browser; the app stays on Coaster-Count.
 - **Android back button** walks back through pages; an offline screen appears when there's no connection.
 - **In-app updates** from GitHub Releases, verified by Android against the app's signing key.

@@ -47,6 +47,15 @@ The site is not ours and changes without notice. Code against it defensively:
 - **Specificity:** the site uses lots of `!important`. When two of our rules both use
   `!important`, specificity decides; count classes *and* type selectors when an override doesn't
   apply.
+- **Its globals shadow browser ones:** the site defines its own `Option` class, so `new Option()`
+  breaks; create `<option>` elements with `document.createElement`.
+- **Don't build our UI from `<section>`:** the site styles every other section with an
+  `!important` light background (`nth-of-type`), which turns white text unreadable. Use `div`.
+- **Menus are half transparent** until the site adds class `animate` when it opens one; anything
+  that opens a menu itself must add it (see the early menus in `40-bottom-nav.js`).
+- **Logging rides** goes through `$.post('…/get/count', {command: 'add' | 'add_reride', date})`;
+  the recap feature listens with jQuery `ajaxSuccess`. Reride dates are only in the count popup
+  (`/get/count/ID/rerides?`).
 - Navigation leaving `*.coaster-count.com` goes to the system browser (`core.js` + `nav.rs`).
   Embeds the site frames (RCDB, Google Maps, PayPal) are allowed in `nav.rs` `EMBED_HOSTS`.
 
@@ -59,6 +68,12 @@ The site is not ours and changes without notice. Code against it defensively:
   on the native side must be re-applied in `onConfigurationChanged`.
 - Android WebView does **not** update `navigator.onLine` by itself; `MainActivity` reports
   connectivity via `WebView.setNetworkAvailable`. Keep that if you touch it.
+- `window.CCWNative` (`MainActivity.kt`): system bar insets for older WebViews that report 0 for
+  CSS `env(safe-area-inset-*)` (CSS uses `--ccw-sat`/`--ccw-sab`, never `env()` directly), and
+  recap notifications (`RecapNotifications.kt`). Every frame can call it: keep it harmless.
+- External APIs without CORS go through a Rust command that only accepts ids and builds the URL
+  itself (`src-tauri/src/queue_times.rs`). Queue-Times requires a visible "Powered by
+  Queue-Times.com" link wherever its data shows.
 - Location: permissions are in the manifest; wry's chrome client shows Android's prompt. The site
   calls `getCurrentPosition` without options, which can hang forever – `70-geolocation.js` adds
   timeouts and a GPS fallback.
