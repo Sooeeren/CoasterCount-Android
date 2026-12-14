@@ -385,3 +385,30 @@ html.ccw-app body > footer use {
   fill: currentColor !important;
   filter: none !important;
 }
+
+/* ── page-loading bar (features/05-speed.js) ─────────────────────────── */
+html.ccw-app #ccw-progress {
+  position: fixed;
+  top: calc(var(--ccw-sat) + var(--ccw-header-h) - 2px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+html.ccw-app #ccw-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ccw-brand);
+  transform-origin: left;
+  animation: ccw-progress 2.4s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+@keyframes ccw-progress {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ccw-app #ccw-progress::before { animation: none; transform: scaleX(0.6); }
+}

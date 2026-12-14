@@ -25,7 +25,7 @@ CCW.feature('home-actions', function () {
   var mo = new MutationObserver(function () {
     if (build()) mo.disconnect();
   });
-  mo.observe(document.body, { childList: true, subtree: true });
+  mo.observe(document.getElementById('submenu_container') || document.body, { childList: true, subtree: true });
   setTimeout(function () { mo.disconnect(); }, 10000);
 });
 

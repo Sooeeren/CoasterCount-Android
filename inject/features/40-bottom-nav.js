@@ -166,15 +166,21 @@
     }
   }
 
-  // Mirror the site's "menu open" marker (it adds fill_grey_mobile to the
-  // tab's icon) onto plain classes: browsers don't reliably restyle a
-  // `:has()` selector when a class changes on an SVG inside it.
+  // Which tab's menu is open. The site used to mark it (fill_grey_mobile on
+  // the tab's icon) but no longer does, so look at the menus themselves:
+  // open = shown. Mirrored onto plain classes, since browsers don't reliably
+  // restyle a `:has()` selector when something inside changes.
+  function isShown(menu) {
+    return !!menu && getComputedStyle(menu).display !== 'none';
+  }
+
   function syncOpen(bar) {
     var any = false;
     [].forEach.call(bar.querySelectorAll(':scope > p'), function (tab) {
-      var svg = tab.querySelector('svg.fill_grey_mobile');
-      tab.classList.toggle('ccw-tab-open', !!svg);
-      if (svg) any = true;
+      var open = !!tab.querySelector('svg.fill_grey_mobile') ||
+        (tab.getAttribute('data-menu') ? isShown(menuOf(tab)) : false);
+      tab.classList.toggle('ccw-tab-open', open);
+      if (open) any = true;
     });
     bar.classList.toggle('ccw-menu-open', any);
   }
@@ -184,11 +190,16 @@
     if (!bar || bar.__ccwWatched) return;
     bar.__ccwWatched = true;
     syncOpen(bar);
-    new MutationObserver(function () { syncOpen(bar); }).observe(bar, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class'],
-    });
+    var pending = false;
+    function later() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; syncOpen(bar); });
+    }
+    var opts = { subtree: true, attributes: true, attributeFilter: ['class', 'style'] };
+    new MutationObserver(later).observe(bar, opts);
+    var box = document.getElementById('submenu_container');
+    if (box) new MutationObserver(later).observe(box, { attributes: true, attributeFilter: ['class', 'style'], subtree: true });
   }
 
   // The keyboard shrinks the viewport (the app resizes for it). Compare with
@@ -294,6 +305,50 @@
     })();
   }
 
+  // ── instant feedback ───────────────────────────────────────────────────
+  // Pages take a moment to arrive. The tab you tapped (or whose menu you
+  // picked a link from) takes the "current" look right away, its menu closes
+  // and the label shows, instead of waiting for the next page.
+  function markPending(tab) {
+    var bar = tab && tab.parentNode;
+    if (!bar) return;
+    [].forEach.call(bar.querySelectorAll(':scope > p, :scope > a.image'), function (t) {
+      t.classList.remove('ccw-tab-current', 'ccw-tab-open');
+      t.removeAttribute('aria-current');
+      var svg = t.querySelector('svg.fill_grey_mobile');
+      if (svg) svg.classList.remove('fill_grey_mobile');
+    });
+    bar.classList.remove('ccw-menu-open');
+    tab.classList.add('ccw-tab-current');
+    tab.setAttribute('aria-current', 'page');
+    closeEarly();
+    document.querySelectorAll('#submenu_container > div.menu').forEach(function (m) { m.style.display = 'none'; });
+  }
+
+  function tabForMenu(menu) {
+    var n = menu.getAttribute('data-submenu');
+    if (n) return document.querySelector('body > header > nav > p[data-menu="' + n + '"]');
+    for (var i = 0; i < earlyTabs.length; i++) if (earlyTabs[i].__ccwEarlyMenu === menu) return earlyTabs[i];
+    return null;
+  }
+
+  function watchTaps() {
+    document.addEventListener('click', function (ev) {
+      if (ev.defaultPrevented || ev.button !== 0) return;
+      var a = ev.target.closest && ev.target.closest('a[href]');
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (!href || href.charAt(0) === '#' || /^javascript:/i.test(href) || !CCW.isInternalUrl(a.href)) return;
+      var tab = null;
+      if (a.matches('body > header > nav > a.image')) tab = a;
+      else {
+        var menu = a.closest('#submenu_container > div.menu');
+        if (menu) tab = tabForMenu(menu);
+      }
+      if (tab) markPending(tab);
+    }, false); // bubble: after the site's and our own handlers had their say
+  }
+
   CCW.feature('bottom-nav', function (CCW) {
     CCW.onNavigate(function () { // runs now, and again on back/forward-cache restores
       update();
@@ -307,6 +362,7 @@
   // directly follows it), before the rest of a long page has arrived.
   // (After CCW.feature above, so isFeatureEnabled knows the default.)
   if (CCW.isFeatureEnabled('bottom-nav')) {
+    watchTaps(); // from the start, so taps on slow pages get feedback too
     var early = new MutationObserver(function () {
       if (!document.getElementById('submenu_container')) return;
       early.disconnect();

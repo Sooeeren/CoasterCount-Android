@@ -8,7 +8,8 @@
 // cookie and you stay signed in until you log out or the site ends it.
 // You can still untick it before logging in.
 //
-// The login popup is loaded on demand, so watch for the checkbox appearing.
+// The login popup is loaded on demand into #popup, so watch that for the
+// checkbox appearing.
 // (MainActivity.kt flushes cookies to disk when the app goes to the
 // background, so the login survives the app being closed.)
 
@@ -33,5 +34,5 @@ CCW.feature('stay-signed-in', function () {
         return;
       }
     }
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.getElementById('popup') || document.body, { childList: true, subtree: true });
 });

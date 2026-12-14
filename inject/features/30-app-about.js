@@ -249,7 +249,9 @@ CCW.feature('app-about', function (CCW) {
 
   if (!addMenuEntries()) {
     var mo = new MutationObserver(function () { if (addMenuEntries()) mo.disconnect(); });
-    mo.observe(document.body, { childList: true, subtree: true });
+    // (the menus live in #submenu_container; watching all of <body> would
+    // run this for every chunk of a long page)
+    mo.observe(document.getElementById('submenu_container') || document.body, { childList: true, subtree: true });
     setTimeout(function () { mo.disconnect(); }, 10000);
   }
 
