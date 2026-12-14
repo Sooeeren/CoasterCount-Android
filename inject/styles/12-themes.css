@@ -1,0 +1,117 @@
+/*
+ * Colour themes (Appearance sheet, features/35-appearance.js). Each one
+ * swaps the brand colour, the link colour and the tab accents, and tints the
+ * page and surfaces a little, in light and dark. "classic" is the
+ * Coaster-Count blue from 10-theme.css. html[data-ccw-theme] is set by
+ * core.js before the first paint.
+ *
+ * Contrast: --ccw-brand carries white text (buttons), --ccw-link sits on
+ * --ccw-bg/--ccw-surface; both stay at 4.5:1 or better.
+ */
+
+/* ── Midnight: neutral greys, true black in dark mode ─────────────────── */
+html.ccw-app[data-ccw-theme="midnight"] {
+  --ccw-brand: #1f2430; --ccw-brand-strong: #11141b; --ccw-link: #2b3240;
+  --ccw-bg: #f2f2f4; --ccw-surface-2: #e9e9ee;
+  --ccw-accent-0: #1f2430; --ccw-accent-1: #4b5263; --ccw-accent-2: #1f2430;
+  --ccw-accent-3: #4b5263; --ccw-accent-4: #1f2430; --ccw-accent-5: #4b5263;
+}
+@media (prefers-color-scheme: dark) {
+  html.ccw-app[data-ccw-theme="midnight"] {
+    --ccw-brand: #e9ecf1; --ccw-brand-strong: #c9ced8; --ccw-on-brand: #000; --ccw-link: #e9ecf1;
+    --ccw-bg: #000; --ccw-surface: #0b0b0d; --ccw-surface-2: #161619; --ccw-line: #222226;
+    --ccw-tabbar-bg: #111114;
+    --ccw-accent-0: #e9ecf1; --ccw-accent-1: #b8bdc8; --ccw-accent-2: #e9ecf1;
+    --ccw-accent-3: #b8bdc8; --ccw-accent-4: #e9ecf1; --ccw-accent-5: #b8bdc8;
+  }
+}
+
+/* ── Sunset: coral and orange ─────────────────────────────────────────── */
+html.ccw-app[data-ccw-theme="sunset"] {
+  --ccw-brand: #c2410c; --ccw-brand-strong: #9a3412; --ccw-link: #b13a0b;
+  --ccw-bg: #fbf5f2; --ccw-surface-2: #f6ebe5; --ccw-line: #efdcd3;
+  --ccw-focus: rgba(194, 65, 12, 0.28);
+  --ccw-accent-0: #c2410c; --ccw-accent-1: #db2777; --ccw-accent-2: #b45309;
+  --ccw-accent-3: #be123c; --ccw-accent-4: #c2410c; --ccw-accent-5: #a16207;
+}
+@media (prefers-color-scheme: dark) {
+  html.ccw-app[data-ccw-theme="sunset"] {
+    --ccw-brand: #ea580c; --ccw-brand-strong: #c2410c; --ccw-link: #fdba74;
+    --ccw-bg: #140d0b; --ccw-surface: #1e1512; --ccw-surface-2: #2a1d18; --ccw-line: #3a2820;
+    --ccw-tabbar-bg: #231813; --ccw-focus: rgba(253, 186, 116, 0.35);
+    --ccw-accent-0: #fdba74; --ccw-accent-1: #f9a8d4; --ccw-accent-2: #fcd34d;
+    --ccw-accent-3: #fda4af; --ccw-accent-4: #fdba74; --ccw-accent-5: #fde68a;
+  }
+}
+
+/* ── Forest: deep greens ──────────────────────────────────────────────── */
+html.ccw-app[data-ccw-theme="forest"] {
+  --ccw-brand: #166534; --ccw-brand-strong: #14532d; --ccw-link: #15803d;
+  --ccw-bg: #f3f7f3; --ccw-surface-2: #e7efe8; --ccw-line: #d8e4d9;
+  --ccw-focus: rgba(22, 101, 52, 0.28);
+  --ccw-accent-0: #166534; --ccw-accent-1: #4d7c0f; --ccw-accent-2: #0f766e;
+  --ccw-accent-3: #15803d; --ccw-accent-4: #166534; --ccw-accent-5: #3f6212;
+}
+@media (prefers-color-scheme: dark) {
+  html.ccw-app[data-ccw-theme="forest"] {
+    --ccw-brand: #16a34a; --ccw-brand-strong: #15803d; --ccw-link: #86efac;
+    --ccw-bg: #0a120c; --ccw-surface: #111b14; --ccw-surface-2: #18261c; --ccw-line: #22342a;
+    --ccw-tabbar-bg: #142018; --ccw-focus: rgba(134, 239, 172, 0.3);
+    --ccw-accent-0: #86efac; --ccw-accent-1: #bef264; --ccw-accent-2: #5eead4;
+    --ccw-accent-3: #86efac; --ccw-accent-4: #a7f3d0; --ccw-accent-5: #d9f99d;
+  }
+}
+
+/* ── Grape: violet ────────────────────────────────────────────────────── */
+html.ccw-app[data-ccw-theme="grape"] {
+  --ccw-brand: #6d28d9; --ccw-brand-strong: #5b21b6; --ccw-link: #6d28d9;
+  --ccw-bg: #f6f4fb; --ccw-surface-2: #ece8f6; --ccw-line: #dfd8f0;
+  --ccw-focus: rgba(109, 40, 217, 0.28);
+  --ccw-accent-0: #6d28d9; --ccw-accent-1: #a21caf; --ccw-accent-2: #7c3aed;
+  --ccw-accent-3: #9333ea; --ccw-accent-4: #6d28d9; --ccw-accent-5: #c026d3;
+}
+@media (prefers-color-scheme: dark) {
+  html.ccw-app[data-ccw-theme="grape"] {
+    --ccw-brand: #7c3aed; --ccw-brand-strong: #6d28d9; --ccw-link: #c4b5fd;
+    --ccw-bg: #0f0b18; --ccw-surface: #171224; --ccw-surface-2: #211a33; --ccw-line: #2e2544;
+    --ccw-tabbar-bg: #1b152b; --ccw-focus: rgba(196, 181, 253, 0.35);
+    --ccw-accent-0: #c4b5fd; --ccw-accent-1: #f0abfc; --ccw-accent-2: #a5b4fc;
+    --ccw-accent-3: #d8b4fe; --ccw-accent-4: #c4b5fd; --ccw-accent-5: #f5d0fe;
+  }
+}
+
+/* ── Ocean: teal ──────────────────────────────────────────────────────── */
+html.ccw-app[data-ccw-theme="ocean"] {
+  --ccw-brand: #0f766e; --ccw-brand-strong: #115e59; --ccw-link: #0f766e;
+  --ccw-bg: #f1f7f8; --ccw-surface-2: #e3eff1; --ccw-line: #d3e5e8;
+  --ccw-focus: rgba(15, 118, 110, 0.28);
+  --ccw-accent-0: #0f766e; --ccw-accent-1: #0369a1; --ccw-accent-2: #0e7490;
+  --ccw-accent-3: #0f766e; --ccw-accent-4: #1d4ed8; --ccw-accent-5: #0369a1;
+}
+@media (prefers-color-scheme: dark) {
+  html.ccw-app[data-ccw-theme="ocean"] {
+    --ccw-brand: #0d9488; --ccw-brand-strong: #0f766e; --ccw-link: #5eead4;
+    --ccw-bg: #071214; --ccw-surface: #0d1b1e; --ccw-surface-2: #142629; --ccw-line: #1e3539;
+    --ccw-tabbar-bg: #102023; --ccw-focus: rgba(94, 234, 212, 0.3);
+    --ccw-accent-0: #5eead4; --ccw-accent-1: #7dd3fc; --ccw-accent-2: #67e8f9;
+    --ccw-accent-3: #5eead4; --ccw-accent-4: #93c5fd; --ccw-accent-5: #7dd3fc;
+  }
+}
+
+/* ── Cherry: red ──────────────────────────────────────────────────────── */
+html.ccw-app[data-ccw-theme="cherry"] {
+  --ccw-brand: #be123c; --ccw-brand-strong: #9f1239; --ccw-link: #be123c;
+  --ccw-bg: #fbf3f4; --ccw-surface-2: #f5e6e9; --ccw-line: #eed6db;
+  --ccw-focus: rgba(190, 18, 60, 0.28);
+  --ccw-accent-0: #be123c; --ccw-accent-1: #c026d3; --ccw-accent-2: #dc2626;
+  --ccw-accent-3: #be123c; --ccw-accent-4: #9f1239; --ccw-accent-5: #db2777;
+}
+@media (prefers-color-scheme: dark) {
+  html.ccw-app[data-ccw-theme="cherry"] {
+    --ccw-brand: #e11d48; --ccw-brand-strong: #be123c; --ccw-link: #fda4af;
+    --ccw-bg: #14090c; --ccw-surface: #1e1014; --ccw-surface-2: #2a161c; --ccw-line: #3b2028;
+    --ccw-tabbar-bg: #231217; --ccw-focus: rgba(253, 164, 175, 0.35);
+    --ccw-accent-0: #fda4af; --ccw-accent-1: #f0abfc; --ccw-accent-2: #fca5a5;
+    --ccw-accent-3: #fda4af; --ccw-accent-4: #fecdd3; --ccw-accent-5: #f9a8d4;
+  }
+}

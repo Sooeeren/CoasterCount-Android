@@ -12,6 +12,7 @@ import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
@@ -26,10 +27,34 @@ class MainActivity : TauriActivity() {
   // Recap a notification asked to open ("day"/"year"), until the page takes it.
   @Volatile private var launchRecap: String? = null
 
+  // The WebView takes prefers-color-scheme from the activity's theme, which
+  // is set up from the base context, so the saved mode goes in here.
+  override fun attachBaseContext(newBase: android.content.Context) {
+    applyNightMode(newBase.getSharedPreferences("ccw", MODE_PRIVATE).getString("mode", "system") ?: "system")
+    super.attachBaseContext(newBase)
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     takeRecapExtra(intent)
+  }
+
+  private fun prefs() = getSharedPreferences("ccw", MODE_PRIVATE)
+
+  // Appearance (inject/features/35-appearance.js): light/dark goes through
+  // the app's night mode, which is what the WebView's prefers-color-scheme
+  // follows, so all of the CSS's dark rules keep working. The colour theme is
+  // only a name the page reads at document start (core.js), so it applies
+  // before the first paint on every page and every language subdomain.
+  private fun applyNightMode(mode: String) {
+    AppCompatDelegate.setDefaultNightMode(
+      when (mode) {
+        "light" -> AppCompatDelegate.MODE_NIGHT_NO
+        "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+        else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+      }
+    )
   }
 
   // Notification tapped while the app was already running (singleTask).
@@ -62,8 +87,10 @@ class MainActivity : TauriActivity() {
   //    under the clock. inject/core.js turns these into --ccw-native-sat/-sab.
   //  - scheduleRecap/cancelRecap/takeLaunchRecap: recap notifications
   //    (RecapNotifications.kt, inject/features/45-recap.js).
-  // Every frame can see a JavascriptInterface, so nothing here can do more
-  // than post one of the app's two recap notifications.
+  //  - mode/theme/setAppearance: light/dark and colour theme.
+  //  - saveImage/shareImage: recap images.
+  // Every frame can see a JavascriptInterface, so keep each call narrow:
+  // fixed notification kinds, fixed save folder, PNG bytes only.
   inner class NativeBridge {
     @JavascriptInterface fun top(): Float = insetTop
     @JavascriptInterface fun bottom(): Float = insetBottom
@@ -75,6 +102,62 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface fun cancelRecap(kind: String) {
       RecapNotifications.cancel(applicationContext, kind)
+    }
+
+    @JavascriptInterface fun mode(): String = prefs().getString("mode", "system") ?: "system"
+    @JavascriptInterface fun theme(): String = prefs().getString("theme", "classic") ?: "classic"
+
+    @JavascriptInterface fun setAppearance(mode: String, theme: String) {
+      if (mode !in setOf("system", "light", "dark")) return
+      if (!Regex("^[a-z]{1,16}$").matches(theme)) return
+      val modeChanged = mode != mode()
+      prefs().edit().putString("mode", mode).putString("theme", theme).apply()
+      // The theme can't change under a running activity (it handles uiMode
+      // itself), so start it again; the page reloads where it was.
+      if (modeChanged) runOnUiThread {
+        android.webkit.CookieManager.getInstance().flush()
+        applyNightMode(mode)
+        recreate()
+      }
+    }
+
+    // Recap images (PNG as base64 from a canvas). Save: into Pictures/
+    // Coaster-Count via MediaStore (Android 10+; no permission needed).
+    // Share: Android's share sheet, from the app's cache via FileProvider.
+    @JavascriptInterface fun saveImage(base64: String, name: String): Boolean {
+      val bytes = decodePng(base64) ?: return false
+      if (android.os.Build.VERSION.SDK_INT < 29) return false
+      return try {
+        val values = android.content.ContentValues().apply {
+          put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, safeName(name))
+          put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+          put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Coaster-Count")
+        }
+        val uri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
+    @JavascriptInterface fun shareImage(base64: String, name: String): Boolean {
+      val bytes = decodePng(base64) ?: return false
+      return try {
+        val dir = java.io.File(cacheDir, "share").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val file = java.io.File(dir, safeName(name))
+        file.writeBytes(bytes)
+        val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+        val send = Intent(Intent.ACTION_SEND).setType("image/png")
+          .putExtra(Intent.EXTRA_STREAM, uri)
+          .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = android.content.ClipData.newRawUri(null, uri) // preview in the sheet
+        runOnUiThread { startActivity(Intent.createChooser(send, null)) }
+        true
+      } catch (e: Exception) {
+        false
+      }
     }
 
     @JavascriptInterface fun takeLaunchRecap(): String {
@@ -93,6 +176,18 @@ class MainActivity : TauriActivity() {
     if (prefs.getBoolean("asked_notifications", false)) return
     prefs.edit().putBoolean("asked_notifications", true).apply()
     requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
+  }
+
+  private fun decodePng(base64: String): ByteArray? {
+    if (base64.length > 24_000_000) return null
+    val bytes = try { android.util.Base64.decode(base64, android.util.Base64.DEFAULT) } catch (e: Exception) { return null }
+    val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+    return if (bytes.size > 8 && bytes.copyOfRange(0, 4).contentEquals(png)) bytes else null
+  }
+
+  private fun safeName(name: String): String {
+    val base = name.replace(Regex("[^A-Za-z0-9_-]"), "").take(48).ifEmpty { "recap" }
+    return "$base.png"
   }
 
   private fun watchInsets(webView: WebView) {

@@ -117,8 +117,19 @@ function markDocument() {
   if (!root) return false;
   root.classList.add('ccw-app', 'ccw-' + CCW.platform);
   CCW.applyInsets();
+  if (!root.hasAttribute('data-ccw-theme')) root.setAttribute('data-ccw-theme', CCW.theme());
   return true;
 }
+
+// Colour theme (styles/12-themes.css), chosen in the Appearance sheet and
+// kept natively so it's there before the first paint on every subdomain.
+CCW.theme = function () {
+  try {
+    var t = window.CCWNative && window.CCWNative.theme();
+    if (t) return t;
+  } catch (e) {}
+  return CCW.settings.get('theme', 'classic');
+};
 
 // System bar heights from MainActivity (older WebViews report 0 for the CSS
 // safe-area insets under edge-to-edge). 10-theme.css takes the larger value.
