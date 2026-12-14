@@ -49,6 +49,9 @@ The site is not ours and changes without notice. Code against it defensively:
   apply.
 - **Its globals shadow browser ones:** the site defines its own `Option` class, so `new Option()`
   breaks; create `<option>` elements with `document.createElement`.
+- **The site styles bare elements:** `header` (centred, its own colours), `p` (colour `#333`) and
+  `b` (16px). Build our UI from `div`s and reset `color`/`font-size` to `inherit` inside it (see the
+  top of `62-recap.css`).
 - **Don't build our UI from `<section>`:** the site styles every other section with an
   `!important` light background (`nth-of-type`), which turns white text unreadable. Use `div`.
 - **Menus are half transparent** until the site adds class `animate` when it opens one; anything
@@ -70,7 +73,11 @@ The site is not ours and changes without notice. Code against it defensively:
   connectivity via `WebView.setNetworkAvailable`. Keep that if you touch it.
 - `window.CCWNative` (`MainActivity.kt`): system bar insets for older WebViews that report 0 for
   CSS `env(safe-area-inset-*)` (CSS uses `--ccw-sat`/`--ccw-sab`, never `env()` directly), and
-  recap notifications (`RecapNotifications.kt`). Every frame can call it: keep it harmless.
+  recap notifications (`RecapNotifications.kt`), appearance (`mode`/`theme`/`setAppearance`:
+  light/dark goes through AppCompat night mode, applied in `attachBaseContext` and by recreating
+  the activity, because the WebView takes `prefers-color-scheme` from the activity's theme) and recap
+  images (`saveImage` to Pictures/Coaster-Count, `shareImage` through the FileProvider). Every
+  frame can call it: keep it harmless.
 - External APIs without CORS go through a Rust command that only accepts ids and builds the URL
   itself (`src-tauri/src/queue_times.rs`). Queue-Times requires a visible "Powered by
   Queue-Times.com" link wherever its data shows.

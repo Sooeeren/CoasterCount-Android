@@ -16,8 +16,8 @@
 // The user id comes from the profile menu's links: USER_ID is 0 on cached
 // pages (see AGENTS.md).
 //
-// UI: a full-screen sheet on its own history entry (Android back closes it),
-// tap right/left to step through slides. Styles: inject/styles/62-recap.css.
+// UI: a full-screen sheet on its own history entry (Android back closes it);
+// its contents come from 46-recap-ui.js. Styles: inject/styles/62-recap.css.
 
 CCW.feature('recap', function (CCW) {
   var SEQ_TTL = 10 * 60 * 1000;
@@ -332,7 +332,11 @@ CCW.feature('recap', function (CCW) {
       busiest: busiest,
       topMonth: months[0] ? { month: months[0].key, rides: months[0].count } : null,
       months: months,
-      mostRidden: summary.mostRidden.slice(0, 5),
+      mostRidden: summary.mostRidden.slice(0, 5).map(function (r) {
+        var row = seq.filter(function (x) { return x.id === r.id; })[0];
+        return { name: r.name, id: r.id, count: r.count, park: row ? row.park : '' };
+      }),
+      creditCountries: tally(items, function (x) { return x.row.country; }),
       visits: summary.visits,
       parksDistinct: summary.parksDistinct,
       parksFirst: summary.parksFirst,
@@ -397,13 +401,14 @@ CCW.feature('recap', function (CCW) {
 
   CCW.recap = { getDay: getDay, getYear: getYear, userId: userId, open: open, checkLaunch: checkLaunch };
 
-  // ── UI ────────────────────────────────────────────────────────────────
-  var CLOSE = '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>';
+  // ── UI shell ──────────────────────────────────────────────────────────
+  // The sheet and its history entry live here; what goes in it is drawn by
+  // 46-recap-ui.js (CCW.recapUI) and saved as an image by 47-recap-image.js.
   var sheet = null;
 
   function open(kind, arg) {
     var uid = userId();
-    if (!uid || sheet) return;
+    if (!uid || sheet || !CCW.recapUI) return;
     closeSiteMenus();
     sheet = el('div', 'ccw-recap');
     sheet.setAttribute('role', 'dialog');
@@ -416,34 +421,40 @@ CCW.feature('recap', function (CCW) {
     show(kind, uid, arg);
   }
 
+  function context(kind, uid) {
+    return {
+      kind: kind,
+      sheet: sheet,
+      uid: uid,
+      close: close,
+      show: function (k, a) { show(k, uid, a); },
+      isOpen: function () { return !!sheet; },
+      today: today,
+      fmtDate: fmtDate,
+      plural: plural,
+      option: option,
+      el: el,
+      svg: svg,
+    };
+  }
+
   function show(kind, uid, arg) {
+    var ui = CCW.recapUI;
+    var ctx = context(kind, uid);
     sheet.textContent = '';
-    sheet.className = 'ccw-recap';
-    if (kind === 'day') {
-      sheet.className = 'ccw-recap ccw-day';
-      var bar = el('div', 'ccw-day-bar');
-      bar.appendChild(el('h2', null, 'Day recap'));
-      bar.appendChild(closeButton());
-      sheet.appendChild(bar);
-      var wait = el('div', 'ccw-day-body ccw-day-loading');
-      wait.appendChild(el('div', 'ccw-recap-spinner'));
-      wait.appendChild(el('p', 'ccw-day-note', 'Counting your rides…'));
-      sheet.appendChild(wait);
-    } else {
-      sheet.appendChild(loadingSlide(kind));
-    }
+    sheet.className = 'ccw-recap ccw-recap-' + kind;
+    ui.loading(ctx);
     var p = kind === 'year' ? getYear(uid, arg) : getDay(uid, arg);
     p.then(function (model) {
       if (!sheet) return;
-      if (model.empty) return renderStory([emptySlide(kind)]);
-      if (kind === 'day') return renderDayPage(model, uid);
-      var slides = yearSlides(model);
-      slides.push(yearSummary(model, uid));
-      renderStory(slides);
+      sheet.textContent = '';
+      if (kind === 'year') ui.year(model, ctx);
+      else ui.day(model, ctx);
     }).catch(function (e) {
       CCW.log('recap failed', e);
       if (!sheet) return;
-      renderStory([errorSlide(function () { show(kind, uid, arg); })]);
+      sheet.textContent = '';
+      ui.error(ctx, function () { show(kind, uid, arg); });
     });
   }
 
@@ -455,6 +466,7 @@ CCW.feature('recap', function (CCW) {
   function onPop() {
     window.removeEventListener('popstate', onPop);
     if (!sheet) return;
+    if (sheet.__ccwCleanup) sheet.__ccwCleanup();
     sheet.remove();
     sheet = null;
     document.documentElement.classList.remove('ccw-sheet-open');
@@ -467,465 +479,6 @@ CCW.feature('recap', function (CCW) {
     document.querySelectorAll('body > header > nav > p[aria-expanded="true"]').forEach(function (p) {
       p.setAttribute('aria-expanded', 'false');
     });
-  }
-
-  function closeButton() {
-    var b = el('button', 'ccw-recap-close');
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Close');
-    b.appendChild(svg(CLOSE));
-    b.addEventListener('click', function (ev) { ev.stopPropagation(); close(); });
-    return b;
-  }
-
-  function slide(theme, parts) {
-    var s = el('div', 'ccw-recap-slide ccw-recap-' + theme);
-    var inner = el('div', 'ccw-recap-inner');
-    parts.forEach(function (p) { if (p) inner.appendChild(p); });
-    s.appendChild(inner);
-    return s;
-  }
-
-  function kicker(t) { return el('p', 'ccw-recap-kicker', t); }
-  function big(n, unit) {
-    var p = el('p', 'ccw-recap-big');
-    var v = el('span', 'ccw-recap-num', String(n));
-    v.setAttribute('data-count', String(n));
-    p.appendChild(v);
-    if (unit) p.appendChild(el('span', 'ccw-recap-unit', unit));
-    return p;
-  }
-  function line(t, cls) { return el('p', 'ccw-recap-line' + (cls ? ' ' + cls : ''), t); }
-  function title(t) { return el('h2', 'ccw-recap-title', t); }
-  function ranked(items, unitOne, unitMany) {
-    var ol = el('ol', 'ccw-recap-rank');
-    items.forEach(function (it, i) {
-      var li = el('li');
-      li.style.setProperty('--i', i);
-      li.appendChild(el('span', 'ccw-recap-rank-n', String(i + 1)));
-      var name = el('span', 'ccw-recap-rank-name');
-      name.appendChild(el('b', null, it.name));
-      if (it.sub) name.appendChild(el('small', null, it.sub));
-      li.appendChild(name);
-      li.appendChild(el('span', 'ccw-recap-rank-count', plural(it.count, unitOne, unitMany)));
-      ol.appendChild(li);
-    });
-    return ol;
-  }
-  function bars(items, total) {
-    var wrap = el('div', 'ccw-recap-bars');
-    items.forEach(function (it, i) {
-      var row = el('div', 'ccw-recap-bar');
-      row.style.setProperty('--i', i);
-      row.style.setProperty('--w', Math.max(4, Math.round((it.count / total) * 100)) + '%');
-      row.appendChild(el('span', 'ccw-recap-bar-label', it.key));
-      row.appendChild(el('span', 'ccw-recap-bar-value', String(it.count)));
-      wrap.appendChild(row);
-    });
-    return wrap;
-  }
-
-  function loadingSlide(kind) {
-    var s = slide('brand', [
-      kicker(kind === 'year' ? 'Year recap' : 'Day recap'),
-      title('Counting your rides…'),
-      el('div', 'ccw-recap-spinner'),
-    ]);
-    s.classList.add('ccw-recap-solo');
-    s.appendChild(closeButton());
-    return s;
-  }
-  function emptySlide(kind) {
-    return slide('brand', [
-      kicker(kind === 'year' ? 'Year recap' : 'Day recap'),
-      title('No rides logged yet'),
-      line('Log your credits and rerides with a date, and your recap shows up here.'),
-    ]);
-  }
-  function errorSlide(retry) {
-    var b = el('button', 'ccw-recap-btn', 'Try again');
-    b.type = 'button';
-    b.addEventListener('click', function (ev) { ev.stopPropagation(); retry(); });
-    return slide('brand', [
-      kicker('Recap'),
-      title("Couldn't load your rides"),
-      line('Check your connection and try again.'),
-      b,
-    ]);
-  }
-
-  // ── day slides ────────────────────────────────────────────────────────
-  function nameOfCredit(m, n) {
-    var r = m.credits.filter(function (x) { return x.n === n; })[0];
-    return r ? r.name : 'today';
-  }
-
-  function mixHeadline(materials, total) {
-    if (!materials.length) return 'A bit of everything';
-    var top = materials[0];
-    var share = Math.round((top.count / total) * 100);
-    if (share >= 100) return 'All ' + top.key.toLowerCase() + ', all day';
-    return share + '% ' + top.key.toLowerCase();
-  }
-
-  // ── day page ──────────────────────────────────────────────────────────
-  // One scrollable page (the year recap is the story).
-  function renderDayPage(m, uid) {
-    sheet.textContent = '';
-    sheet.className = 'ccw-recap ccw-day';
-    var bar = el('div', 'ccw-day-bar');
-    bar.appendChild(el('h2', null, 'Day recap'));
-    bar.appendChild(closeButton());
-    var body = el('div', 'ccw-day-body');
-    sheet.appendChild(bar);
-    sheet.appendChild(body);
-
-    body.appendChild(dayPicker(m, uid));
-
-    if (!m.total) {
-      var empty = el('div', 'ccw-day-empty');
-      empty.appendChild(el('p', 'ccw-day-empty-icon', '🎢'));
-      empty.appendChild(el('h3', null, 'No rides on ' + fmtDate(m.date, { weekday: 'long', day: 'numeric', month: 'long' })));
-      empty.appendChild(el('p', null, 'Nothing logged for this day, so there’s nothing to recap.'));
-      var last = m.days[m.days.length - 1];
-      if (last) {
-        var go = el('button', 'ccw-day-empty-btn', 'Show ' + fmtDate(last.date, { day: 'numeric', month: 'long' }));
-        go.type = 'button';
-        go.addEventListener('click', function () { show('day', uid, last.date); });
-        empty.appendChild(go);
-      }
-      body.appendChild(empty);
-      return;
-    }
-
-    var parks = m.parks.map(function (p) { return p.key; });
-    var hero = el('div', 'ccw-day-hero');
-    hero.appendChild(el('p', 'ccw-day-kicker', m.date === today() ? 'Today' : fmtDate(m.date, { weekday: 'long' })));
-    hero.appendChild(el('h3', 'ccw-day-date', fmtDate(m.date, { day: 'numeric', month: 'long', year: 'numeric' })));
-    if (parks.length) hero.appendChild(el('p', 'ccw-day-where', parks.slice(0, 3).join(' · ') + (parks.length > 3 ? ' +' + (parks.length - 3) : '')));
-    var total = el('p', 'ccw-day-total');
-    total.appendChild(el('b', 'ccw-recap-num', String(m.total)));
-    total.appendChild(el('span', null, m.total === 1 ? 'ride' : 'rides'));
-    hero.appendChild(total);
-    var facts = [plural(m.different, 'coaster', 'coasters')];
-    if (m.rerides) facts.push(plural(m.rerides, 'reride', 'rerides'));
-    if (m.newCredits) facts.push('+' + m.newCredits + ' new');
-    hero.appendChild(el('p', 'ccw-day-facts', facts.join(' · ')));
-    body.appendChild(hero);
-    hero.querySelector('.ccw-recap-num').setAttribute('data-count', String(m.total));
-
-    // tiles
-    var tiles = [];
-    var top = m.coasters[0];
-    if (top) tiles.push(['star', 'Ride of the day', top.row.name, top.rides > 1 ? plural(top.rides, 'ride', 'rides') : top.row.park]);
-    if (m.firstTime && m.lastTime && m.firstTime !== m.lastTime) tiles.push(['clock', 'On the rails', m.firstTime + '–' + m.lastTime, timeSpan(m.firstTime, m.lastTime)]);
-    if (m.milestone) tiles.push(['flag', 'Milestone', '#' + m.milestone, nameOfCredit(m, m.milestone)]);
-    else if (m.creditAfter) tiles.push(['flag', 'Your count', String(m.creditAfter), m.newCredits ? '+' + m.newCredits + ' today' : 'credits']);
-    if (m.materials.length) tiles.push(['mix', 'Your mix', mixHeadline(m.materials, m.total), m.types[0] ? 'mostly ' + m.types[0].key.toLowerCase() : '']);
-    var grid = el('div', 'ccw-day-tiles');
-    tiles.forEach(function (t, i) {
-      var tile = el('div', 'ccw-day-tile ccw-day-tile-' + i);
-      tile.appendChild(el('span', 'ccw-day-tile-label', t[1]));
-      tile.appendChild(el('b', null, t[2]));
-      if (t[3]) tile.appendChild(el('small', null, t[3]));
-      grid.appendChild(tile);
-    });
-    body.appendChild(grid);
-
-    // every coaster of the day
-    var card = el('div', 'ccw-day-card');
-    card.appendChild(el('h4', null, 'Your rides'));
-    var max = top ? top.rides : 1;
-    var ol = el('ol', 'ccw-day-rides');
-    m.coasters.forEach(function (e) {
-      var li = el('li');
-      var name = el('span', 'ccw-day-ride-name');
-      var b = el('b', null, e.row.name);
-      if (e.isNew && e.row.counts) b.appendChild(el('em', 'ccw-day-new', '#' + e.row.n));
-      name.appendChild(b);
-      name.appendChild(el('small', null, [e.row.park, e.times.length ? e.times.filter(function (t, i, a) { return a.indexOf(t) === i; }).sort().join(', ') : ''].filter(Boolean).join(' · ')));
-      li.appendChild(name);
-      var count = el('span', 'ccw-day-ride-count');
-      count.style.setProperty('--w', Math.round((e.rides / max) * 100) + '%');
-      count.appendChild(el('span', null, e.rides + '×'));
-      li.appendChild(count);
-      ol.appendChild(li);
-    });
-    card.appendChild(ol);
-    body.appendChild(card);
-
-    if (m.types.length > 1) {
-      var mix = el('div', 'ccw-day-card');
-      mix.appendChild(el('h4', null, 'Coaster types'));
-      mix.appendChild(bars(m.types.slice(0, 6), m.total));
-      body.appendChild(mix);
-    }
-
-    var more = el('a', 'ccw-day-more', 'Open the full list');
-    more.href = '/user/' + uid + '/sequence#' + m.date;
-    more.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      var href = more.getAttribute('href');
-      close();
-      setTimeout(function () { location.href = href; }, 50);
-    });
-    body.appendChild(more);
-    countUp(sheet);
-  }
-
-  function timeSpan(a, b) {
-    var x = a.split(':'), y = b.split(':');
-    var mins = (+y[0] * 60 + +y[1]) - (+x[0] * 60 + +x[1]);
-    if (!(mins > 0)) return '';
-    var h = Math.floor(mins / 60), mm = mins % 60;
-    return (h ? h + ' h ' : '') + (mm ? mm + ' min' : '');
-  }
-
-  function dayPicker(m, uid) {
-    var wrap = el('div', 'ccw-day-pick');
-    var row = el('div', 'ccw-recap-chips');
-    m.days.slice(-14).reverse().forEach(function (d) {
-      var b = el('button', 'ccw-recap-chip' + (d.date === m.date ? ' is-current' : ''),
-        fmtDate(d.date, { day: 'numeric', month: 'short', year: '2-digit' }));
-      b.type = 'button';
-      b.addEventListener('click', function () { show('day', uid, d.date); });
-      row.appendChild(b);
-    });
-    wrap.appendChild(row);
-    if (m.days.length > 14) {
-      var sel = el('select', 'ccw-recap-select');
-      sel.setAttribute('aria-label', 'Pick a day');
-      sel.appendChild(option('All ride days…', ''));
-      m.days.slice().reverse().forEach(function (d) {
-        sel.appendChild(option(d.date + ' · ' + plural(d.total, 'ride', 'rides'), d.date));
-      });
-      sel.addEventListener('change', function () { if (sel.value) show('day', uid, sel.value); });
-      wrap.appendChild(sel);
-    }
-    var cur = row.querySelector('.is-current');
-    if (cur) setTimeout(function () { cur.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 0);
-    return wrap;
-  }
-
-  // ── year slides ───────────────────────────────────────────────────────
-  var MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
-  function monthName(mm, year) {
-    return fmtDate(year + '-' + mm + '-15', { month: 'long' });
-  }
-
-  function yearSlides(m) {
-    var slides = [];
-    slides.push(slide('violet', [
-      kicker('Your year in coasters'),
-      el('p', 'ccw-recap-year', m.year),
-      line(m.total ? 'Buckle up. Here’s how it went.' : 'No rides logged this year.'),
-    ]));
-    if (!m.total) return slides;
-
-    slides.push(slide('pink', [
-      kicker('This year you rode'),
-      big(m.total, m.total === 1 ? 'ride' : 'rides'),
-      line(plural(m.different, 'coaster', 'different coasters') +
-        (m.rerides ? ' · ' + plural(m.rerides, 'reride', 'rerides') : '')),
-      m.rideDays ? line('across ' + plural(m.rideDays, 'day', 'days') + ' at the parks.') : null,
-    ]));
-
-    if (m.newCredits) {
-      slides.push(slide('teal', [
-        kicker('New credits'),
-        big('+' + m.newCredits),
-        m.creditTo ? line('From ' + m.creditFrom + ' to ' + m.creditTo + ' on your count.') : null,
-        m.firstCredit ? line('First: ' + m.firstCredit.name + ' (' + fmtDate(m.firstCredit.date, { day: 'numeric', month: 'short' }) + ')', 'ccw-recap-small') : null,
-        m.lastCredit && m.lastCredit !== m.firstCredit ? line('Latest: ' + m.lastCredit.name + ' (' + fmtDate(m.lastCredit.date, { day: 'numeric', month: 'short' }) + ')', 'ccw-recap-small') : null,
-      ]));
-    }
-
-    if (m.mostRidden.length) {
-      var top = m.mostRidden[0];
-      slides.push(slide('orange', [
-        kicker('Your number one'),
-        title(top.name),
-        big(top.count, top.count === 1 ? 'ride' : 'rides'),
-        m.mostRidden.length > 1 ? ranked(m.mostRidden.slice(1, 5).map(function (r) {
-          return { name: r.name, count: r.count };
-        }), 'ride', 'rides') : null,
-      ]));
-      // continue numbering at 2
-      var ol = slides[slides.length - 1].querySelector('ol');
-      if (ol) {
-        [].forEach.call(ol.querySelectorAll('.ccw-recap-rank-n'), function (n, i) { n.textContent = String(i + 2); });
-      }
-    }
-
-    if (m.visits) {
-      slides.push(slide('blue', [
-        kicker('On the road'),
-        big(m.parksDistinct || m.visits, (m.parksDistinct || m.visits) === 1 ? 'park' : 'parks'),
-        line(plural(m.visits, 'visit', 'visits') + (m.parksFirst ? ', ' + m.parksFirst + ' of them first-timers' : '') + '.'),
-        m.countries ? line(plural(m.countries, 'country', 'countries') + (m.countriesNew ? ' (' + m.countriesNew + ' new)' : '') + '.') : null,
-        m.mostVisited[0] && m.mostVisited[0].count > 1 ? line('Favourite: ' + m.mostVisited[0].name + ' (' + m.mostVisited[0].count + '×)', 'ccw-recap-small') : null,
-      ]));
-    }
-
-    if (m.busiest || m.topMonth) {
-      var chart = el('div', 'ccw-recap-months');
-      var max = Math.max.apply(null, m.months.map(function (x) { return x.count; }).concat([1]));
-      MONTHS.forEach(function (mm, i) {
-        var hit = m.months.filter(function (x) { return x.key === mm; })[0];
-        var col = el('div', 'ccw-recap-month' + (m.topMonth && m.topMonth.month === mm ? ' is-top' : ''));
-        col.style.setProperty('--h', (hit ? Math.max(6, Math.round((hit.count / max) * 100)) : 0) + '%');
-        col.style.setProperty('--i', i);
-        col.appendChild(el('span', 'ccw-recap-month-bar'));
-        col.appendChild(el('span', 'ccw-recap-month-label', monthName(mm, m.year).slice(0, 1)));
-        col.setAttribute('aria-label', monthName(mm, m.year) + ': ' + (hit ? hit.count : 0) + ' rides');
-        chart.appendChild(col);
-      });
-      slides.push(slide('green', [
-        kicker('Peak season'),
-        m.topMonth ? title(monthName(m.topMonth.month, m.year)) : null,
-        m.topMonth ? line(plural(m.topMonth.rides, 'ride', 'rides') + ' that month.') : null,
-        chart,
-        m.busiest ? line('Biggest day: ' + fmtDate(m.busiest.date, { day: 'numeric', month: 'long' }) + ', ' + plural(m.busiest.total, 'ride', 'rides') + '.', 'ccw-recap-small') : null,
-      ]));
-    }
-
-    if (m.newCredits && (m.materials.length || m.types.length)) {
-      slides.push(slide('pink', [
-        kicker('Your new credits were'),
-        title(mixHeadline(m.materials, m.newCredits)),
-        bars(m.types.slice(0, 5), m.newCredits),
-      ]));
-    }
-
-    if (m.milestone) {
-      slides.push(slide('gold', [
-        kicker('Milestone'),
-        big('#' + m.milestone),
-        line('You hit credit number ' + m.milestone + ' this year.'),
-      ]));
-    }
-    return slides;
-  }
-
-  function yearSummary(m, uid) {
-    var grid = statGrid([
-      [m.total, 'rides'],
-      ['+' + m.newCredits, 'new credits'],
-      [m.parksDistinct || m.visits || '–', 'parks'],
-      [m.rideDays, 'ride days'],
-    ]);
-    var wrap = el('div', 'ccw-recap-pick');
-    wrap.appendChild(el('p', 'ccw-recap-pick-label', 'Other years'));
-    var row = el('div', 'ccw-recap-chips');
-    m.years.slice().reverse().forEach(function (y) {
-      var b = el('button', 'ccw-recap-chip' + (y === m.year ? ' is-current' : ''), y);
-      b.type = 'button';
-      b.addEventListener('click', function (ev) { ev.stopPropagation(); show('year', uid, y); });
-      row.appendChild(b);
-    });
-    wrap.appendChild(row);
-    return summarySlide(m.year + ' wrapped', plural(m.total, 'ride', 'rides') + ' · ' + plural(m.different, 'coaster', 'coasters'), grid, wrap,
-      '/user/' + uid + '/summaries/' + m.year);
-  }
-
-  function statGrid(cells) {
-    var g = el('div', 'ccw-recap-grid');
-    cells.forEach(function (c, i) {
-      var cell = el('div', 'ccw-recap-cell');
-      cell.style.setProperty('--i', i);
-      cell.appendChild(el('b', null, String(c[0])));
-      cell.appendChild(el('span', null, c[1]));
-      g.appendChild(cell);
-    });
-    return g;
-  }
-
-  function summarySlide(head, sub, grid, picker, moreHref) {
-    var s = slide('summary', [
-      kicker('Recap'),
-      title(head),
-      line(sub, 'ccw-recap-small'),
-      grid,
-      picker,
-    ]);
-    s.classList.add('ccw-recap-last');
-    if (moreHref) {
-      var a = el('a', 'ccw-recap-link', 'Open the full list');
-      a.href = moreHref;
-      a.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        ev.preventDefault();
-        // leave the sheet's history entry first, then navigate
-        close();
-        setTimeout(function () { location.href = moreHref; }, 50);
-      });
-      s.querySelector('.ccw-recap-inner').appendChild(a);
-    }
-    return s;
-  }
-
-  function countUp(scope) {
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    scope.querySelectorAll('.ccw-recap-num').forEach(function (n) {
-      var raw = n.getAttribute('data-count') || '';
-      var target = parseInt(raw.replace(/\D/g, ''), 10);
-      var prefix = raw.replace(/\d.*$/, '');
-      if (!(target > 3)) return;
-      var t0 = performance.now(), dur = Math.min(1200, 400 + target * 4);
-      (function tick(t) {
-        var p = Math.min(1, (t - t0) / dur);
-        n.textContent = prefix + Math.round(target * (1 - Math.pow(1 - p, 3)));
-        if (p < 1 && sheet) requestAnimationFrame(tick);
-      })(t0);
-    });
-  }
-
-  // ── story player ──────────────────────────────────────────────────────
-  function renderStory(slides) {
-    sheet.textContent = '';
-    var bar = el('div', 'ccw-recap-progress');
-    var segs = slides.map(function () {
-      var s = el('span');
-      s.appendChild(el('i'));
-      bar.appendChild(s);
-      return s;
-    });
-    var stage = el('div', 'ccw-recap-stage');
-    slides.forEach(function (s) { stage.appendChild(s); });
-    var hint = el('p', 'ccw-recap-hint', 'Tap to continue');
-    sheet.appendChild(stage);
-    sheet.appendChild(bar);
-    sheet.appendChild(closeButton());
-    if (slides.length > 1) sheet.appendChild(hint);
-
-    var i = -1;
-    function go(k) {
-      if (k < 0 || k >= slides.length || k === i) return;
-      var back = k < i;
-      if (slides[i]) slides[i].classList.remove('is-active');
-      i = k;
-      slides[i].classList.toggle('from-left', back);
-      slides[i].classList.add('is-active');
-      segs.forEach(function (s, j) { s.className = j < i ? 'done' : j === i ? 'now' : ''; });
-      sheet.className = 'ccw-recap ccw-story theme-' + (slides[i].className.match(/ccw-recap-(violet|pink|orange|teal|gold|blue|green|brand|summary)/) || [])[1];
-      if (i > 0) hint.classList.add('gone');
-      countUp(slides[i]);
-      slides[i].setAttribute('aria-hidden', 'false');
-      slides.forEach(function (s, j) { if (j !== i) s.setAttribute('aria-hidden', 'true'); });
-    }
-    stage.addEventListener('click', function (ev) {
-      if (ev.target.closest('button, a, select, input')) return;
-      var x = ev.clientX / window.innerWidth;
-      go(x < 0.3 ? i - 1 : i + 1);
-    });
-    sheet.addEventListener('keydown', function (ev) {
-      if (ev.key === 'ArrowRight') go(i + 1);
-      else if (ev.key === 'ArrowLeft') go(i - 1);
-      else if (ev.key === 'Escape') close();
-    });
-    sheet.tabIndex = -1;
-    sheet.focus();
-    go(0);
   }
 
   // ── menu entry ────────────────────────────────────────────────────────
@@ -1080,7 +633,7 @@ CCW.feature('recap', function (CCW) {
 
   if (!addMenuEntries()) {
     var mo = new MutationObserver(function () { if (addMenuEntries()) mo.disconnect(); });
-    mo.observe(document.body, { childList: true, subtree: true });
+    mo.observe(document.getElementById('submenu_container') || document.body, { childList: true, subtree: true });
     setTimeout(function () { mo.disconnect(); }, 10000);
   }
 });
