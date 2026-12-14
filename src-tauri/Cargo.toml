@@ -20,6 +20,8 @@ tauri-plugin-apk-installer = { path = "plugins/apk-installer" }
 serde = { version = "1", features = ["derive"] }
 url = "2"
 log = "0.4"
+# Queue-Times API (no CORS, so the app fetches it). rustls: no OpenSSL on Android.
+ureq = { version = "2", default-features = false, features = ["tls"] }
 
 [profile.release]
 codegen-units = 1

@@ -7,6 +7,7 @@
 
 mod commands;
 mod nav;
+mod queue_times;
 
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
@@ -30,6 +31,8 @@ pub fn run() {
             commands::app_info,
             commands::open_external,
             commands::install_update,
+            queue_times::queue_times_parks,
+            queue_times::queue_times,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

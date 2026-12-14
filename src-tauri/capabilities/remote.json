@@ -9,6 +9,8 @@
   "permissions": [
     "allow-app-info",
     "allow-open-external",
-    "allow-install-update"
+    "allow-install-update",
+    "allow-queue-times-parks",
+    "allow-queue-times"
   ]
 }

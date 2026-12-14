@@ -1,0 +1,155 @@
+/*
+ * Park page extras (features/85-park-extras.js): the RCDB button under the
+ * park name, the wait-times card, wait chips in the coaster table and the
+ * "Open on RCDB" button in the site's RCDB popup tab.
+ */
+
+html.ccw-app .ccw-park-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 12px;
+}
+html.ccw-app .ccw-park-actions:empty { display: none; }
+
+html.ccw-app .ccw-chip-btn,
+html.ccw-app .ccw-rcdb-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ccw-line);
+  border-radius: 999px;
+  background: var(--ccw-surface);
+  color: var(--ccw-link) !important;
+  font: 600 14px/1 Montserrat, system-ui, sans-serif;
+  text-decoration: none !important;
+}
+html.ccw-app .ccw-chip-btn:active,
+html.ccw-app .ccw-rcdb-open:active { background: var(--ccw-surface-2); }
+html.ccw-app .ccw-chip-btn svg,
+html.ccw-app .ccw-rcdb-open svg {
+  width: 15px;
+  height: 15px;
+  fill: none !important;
+}
+
+/* In the popup the iframe fills the content area; the button sits above it. */
+html.ccw-app #popup_content .ccw-rcdb-open {
+  align-self: flex-start;
+  margin: 8px 12px;
+}
+
+/* ── wait times card ─────────────────────────────────────────────────── */
+
+html.ccw-app .ccw-qt {
+  margin: 0 0 20px;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--ccw-line);
+  border-radius: 16px;
+  background: var(--ccw-surface);
+  text-align: left;
+}
+html.ccw-app .ccw-qt-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+html.ccw-app .ccw-qt-head h2 {
+  margin: 0 !important;
+  padding: 0 !important;
+  color: var(--ccw-text) !important;
+  font-size: 17px !important;
+  font-weight: 700;
+  text-align: left !important;
+}
+html.ccw-app .ccw-qt-status {
+  color: var(--ccw-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+html.ccw-app .ccw-qt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html.ccw-app .ccw-qt-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ccw-line);
+}
+html.ccw-app .ccw-qt-list li:first-child { border-top: 0; }
+html.ccw-app .ccw-qt-name {
+  overflow: hidden;
+  color: var(--ccw-text);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wait badge: colour only reinforces the number, never replaces it. */
+html.ccw-app .ccw-qt-wait {
+  flex: 0 0 auto;
+  min-width: 64px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+html.ccw-app .ccw-qt-wait b { font-size: 15px; font-weight: 700; }
+html.ccw-app .ccw-qt-short { background: #dff3e4; color: #1d6b31; }
+html.ccw-app .ccw-qt-mid   { background: #fdf0d5; color: #8a5300; }
+html.ccw-app .ccw-qt-long  { background: #fde2e1; color: #a52520; }
+html.ccw-app .ccw-qt-closed { background: var(--ccw-surface-2); color: var(--ccw-muted); }
+
+html.ccw-app .ccw-qt-more { margin-top: 4px; }
+html.ccw-app .ccw-qt-more summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ccw-link);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html.ccw-app .ccw-qt-credit {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 0;
+  color: var(--ccw-muted) !important;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline !important;
+}
+
+/* chip next to a coaster's name in the table */
+html.ccw-app .ccw-qt-chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ccw-surface-2);
+  color: var(--ccw-text);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+html.ccw-app .ccw-qt-chip.ccw-qt-closed { color: var(--ccw-muted); font-weight: 500; }
+
+@media (prefers-color-scheme: dark) {
+  html.ccw-app .ccw-qt-short { background: #173a22; color: #8fe0a3; }
+  html.ccw-app .ccw-qt-mid   { background: #3d2c0d; color: #f5c46b; }
+  html.ccw-app .ccw-qt-long  { background: #47191a; color: #ff9b95; }
+}

@@ -1,0 +1,15 @@
+/*
+ * Menu entries that aren't useful on a phone, hidden from the site's menus
+ * (and from the copies 40-bottom-nav.js folds into More).
+ *
+ * Hidden, not removed: the site moves its menus around by position, and the
+ * pages stay reachable by URL. Matched by link target, so it works in every
+ * language and before any script has run. Keep this list short, and never
+ * hide account basics (Profile, Options, Logout).
+ */
+
+html.ccw-app #submenu_container a[href$="/history"],          /* Count documentation (audit log tables) */
+html.ccw-app #submenu_container a[href$="/account/purchases"], /* Purchases (receipts) */
+html.ccw-app #submenu_container a[href$="/page/app"]           /* Our apps (you're in one) */ {
+  display: none !important;
+}
