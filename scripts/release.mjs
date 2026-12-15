@@ -3,6 +3,8 @@
 //
 //   npm run release -- 0.3.0              bump, build, tag, publish
 //   npm run release -- 0.3.0 --dry-run    bump + build only, publish nothing
+//   npm run release -- 0.3.0 --notes notes.md   release notes from a Markdown
+//                                          file (default: GitHub's generated notes)
 //
 // Steps: set the version in tauri.conf.json / Cargo.toml / package.json,
 // build a signed release APK (arm64 + armv7), commit "Release vX.Y.Z", tag,
@@ -23,6 +25,9 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const version = args.find((a) => /^\d+\.\d+\.\d+$/.test(a));
 const dryRun = args.includes('--dry-run');
+const notesIndex = args.indexOf('--notes');
+const notesFile = notesIndex >= 0 ? args[notesIndex + 1] : null;
+if (notesIndex >= 0 && (!notesFile || !existsSync(notesFile))) fail(`Release notes file not found: ${notesFile}`);
 const ASSET = 'CoasterCount.apk';
 
 if (!version) fail('Usage: npm run release -- <x.y.z> [--dry-run]');
@@ -84,7 +89,8 @@ run('git', ['add', 'src-tauri/tauri.conf.json', 'package.json', 'src-tauri/Cargo
 if (out('git', ['diff', '--cached', '--name-only'])) run('git', ['commit', '-m', `Release ${tag}`]);
 run('git', ['tag', '-a', tag, '-m', `Coaster-Count ${version}`]);
 run('git', ['push', 'origin', 'HEAD', tag]);
-run('gh', ['release', 'create', tag, `${apk}#${ASSET}`, '--title', `Coaster-Count ${version}`, '--generate-notes']);
+run('gh', ['release', 'create', tag, `${apk}#${ASSET}`, '--title', `Coaster-Count ${version}`,
+  ...(notesFile ? ['--notes-file', notesFile] : ['--generate-notes'])]);
 console.log(`\n✔ Released ${tag}. Installed apps will offer the update on their next launch check.`);
 
 function fail(message) {

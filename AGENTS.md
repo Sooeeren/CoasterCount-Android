@@ -77,15 +77,28 @@ The site is not ours and changes without notice. Code against it defensively:
   light/dark goes through AppCompat night mode, applied in `attachBaseContext` and by recreating
   the activity, because the WebView takes `prefers-color-scheme` from the activity's theme) and recap
   images (`saveImage` to Pictures/Coaster-Count, `shareImage` through the FileProvider), and for
-  the setup wizard `permission`/`requestPermission` (answers arrive in `CCW.onPermission`) and
-  `flag`/`setFlag`. Every
-  frame can call it: keep it harmless.
+  the setup wizard and Nearby `permission`/`requestPermission` (use `CCW.askPermission`; answers
+  arrive in `CCW.onPermission`), `flag`/`setFlag`, and for Nearby `allowLocation` (pre-allows only a
+  `*.coaster-count.com` origin, and only once the app holds a location permission) and `locate`
+  (answers only through `CCW.onNativeLocation` in the top frame). Every frame can call it: keep it
+  harmless.
 - External APIs without CORS go through a Rust command that only accepts ids and builds the URL
   itself (`src-tauri/src/queue_times.rs`). Queue-Times requires a visible "Powered by
   Queue-Times.com" link wherever its data shows.
-- Location: permissions are in the manifest; wry's chrome client shows Android's prompt. The site
-  calls `getCurrentPosition` without options, which can hang forever – `70-geolocation.js` adds
-  timeouts and a GPS fallback.
+- Location: never let the WebView's own prompt run. wry answers it by asking for precise AND
+  approximate location, which loops forever when the user granted approximate only.
+  `70-geolocation.js` asks through `CCW.askPermission`, pre-allows the origin
+  (`CCWNative.allowLocation`) and takes the fix from Android's LocationManager
+  (`CCWNative.locate`); the WebView's geolocation is only the fallback, with timeouts. To test
+  approximate-only: press Home first (so cookies flush), then
+  `adb shell pm revoke app.coastercount.wrapper android.permission.ACCESS_FINE_LOCATION`. A revoke
+  while the app is in the foreground kills it before the login cookie is saved.
+- Experimental design (`styles/14-experimental.css`, Appearance → Experimental design): dark-only
+  themes (`CCW.EXPERIMENTAL_THEMES`) marked `html[data-ccw-design="x"]`. Set themes through
+  `CCW.applyTheme`, never `data-ccw-theme` alone, and `CCW.appearance.set` forces dark for them.
+- iOS: an unsigned IPA is built by `.github/workflows/ios.yml` on macOS (`src-tauri/gen/apple` is
+  generated there, not committed). There is no `CCWNative` on iOS; everything that uses it must
+  fall back (`CCW.platform === 'ios'`).
 
 ## Running and testing
 

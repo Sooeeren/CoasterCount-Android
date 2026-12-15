@@ -185,7 +185,7 @@ CCW.feature('app-about', function (CCW) {
         ]),
         el('div', { class: 'ccw-card ccw-update' }, [el('h4', { text: 'Updates' }), status, button]),
         links,
-        el('p', { class: 'ccw-fine', text: 'Android app built with Tauri. All content comes from coaster-count.com.' }),
+        el('p', { class: 'ccw-fine', text: (CCW.platform === 'ios' ? 'iOS' : 'Android') + ' app built with Tauri. All content comes from coaster-count.com.' }),
       ]),
     ]);
     document.body.appendChild(sheet);

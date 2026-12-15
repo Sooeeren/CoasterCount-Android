@@ -17,10 +17,11 @@ Count your rides, browse the catalogue and compare rankings, with a modern look 
 
 <br>
 
-<img src="docs/screenshots/home.png" width="200" alt="Home screen">&nbsp;
-<img src="docs/screenshots/login.png" width="200" alt="Full-screen login">&nbsp;
-<img src="docs/screenshots/rankings-dark.png" width="200" alt="Rankings in dark mode">&nbsp;
-<img src="docs/screenshots/about.png" width="200" alt="About and updates">
+<img src="docs/screenshots/home.png" width="160" alt="Home screen with your counts">&nbsp;
+<img src="docs/screenshots/nearby.png" width="160" alt="Parks near you">&nbsp;
+<img src="docs/screenshots/park.png" width="160" alt="A park page with live wait times">&nbsp;
+<img src="docs/screenshots/dark.png" width="160" alt="A park's coaster list in dark mode">&nbsp;
+<img src="docs/screenshots/recap.png" width="160" alt="The year recap">
 
 </div>
 
@@ -33,10 +34,21 @@ Count your rides, browse the catalogue and compare rankings, with a modern look 
 **Updates install from inside the app.** When a new version is out, a banner offers it on launch.
 You can also check any time under **ⓘ / ⋯ → About this app**.
 
+### iOS (unsigned, experimental)
+
+Every release also has **CoasterCount-unsigned.ipa**, built by GitHub Actions
+([`.github/workflows/ios.yml`](.github/workflows/ios.yml)). It isn't signed, so iOS won't install it as is:
+sign and install it with a sideloading tool and your own Apple ID, such as
+[AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io).
+A free Apple ID has to re-sign it every 7 days. The iOS build has no in-app updates (the update button opens
+the release page), no recap notifications, and recap images save through the share sheet; everything else is the same.
+
 ## What's different from the website
 
 - **Feels like an app.** A floating bottom nav bar with menus that open above it, a slim logo header, a full-screen login, roomy touch targets and no sideways scrolling.
 - **Light and dark, and colour themes.** Follows your system setting or your pick under Appearance (in the menus), with seven colour themes, including the parts of the site that hard-code dark icons.
+- **An experimental design** (Beta, under Appearance): a darker, bolder look in three themes, Night Ride, Afterglow and Ghost Train, with their own type and a solid glowing tab bar. Always dark.
+- **Nearby that works** with approximate location too, and that gives up with a message instead of spinning forever when the phone can't find you.
 - **The home screen fits one screen,** with Log in / Join right there when you're signed out.
 - **A setup wizard** on first launch: pick light/dark and a colour theme, switch on recap notifications and location for Nearby, and log in or join. Run it again any time from Appearance.
 - **Day and year recaps.** Under Recaps in your profile menu: a one-page recap of any ride day (rides, ride of the day, your time on the rails, the day as a timeline) and a story of your year with your top coasters, parks, peak season and coaster personality. Both save or share as a story-sized image. A notification offers the day recap after 20:00 on days you logged rides, and the year recap from 1 December.

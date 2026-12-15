@@ -4,11 +4,18 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
@@ -177,6 +184,25 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    // Nearby (inject/features/70-geolocation.js): once the app holds any
+    // location permission, let the site's origin locate without the
+    // WebView's own prompt. wry answers that prompt by asking for precise
+    // location, which loops forever when the user granted approximate only.
+    @JavascriptInterface fun allowLocation(origin: String): Boolean {
+      if (!SITE_ORIGIN.matches(origin)) return false
+      if (permission("location") != "granted") return false
+      runOnUiThread { GeolocationPermissions.getInstance().allow(origin) }
+      return true
+    }
+
+    // Nearby: a location fix from Android's LocationManager, so Nearby does
+    // not depend on the WebView's own location stack (which, with only
+    // approximate location granted, asks providers it may not use and never
+    // answers). The answer comes back in CCW.onNativeLocation(id, …).
+    @JavascriptInterface fun locate(id: Int) {
+      runOnUiThread { locateNow(id) }
+    }
+
     @JavascriptInterface fun flag(name: String): Boolean =
       FLAG.matches(name) && prefs().getBoolean("flag_$name", false)
 
@@ -189,6 +215,62 @@ class MainActivity : TauriActivity() {
       launchRecap = null
       return kind
     }
+  }
+
+  private fun locateNow(id: Int) {
+    val granted = permsFor("location")!!.any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    if (!granted) return reportLocation(id, null, "denied")
+    val lm = getSystemService(LocationManager::class.java) ?: return reportLocation(id, null, "unavailable")
+    val providers = try { lm.getProviders(true) } catch (e: Exception) { emptyList<String>() }
+    val last = providers.mapNotNull { p ->
+      try { lm.getLastKnownLocation(p) } catch (e: SecurityException) { null }
+    }.maxByOrNull { it.time }
+    // A fix from the last ten minutes is good enough to find parks.
+    if (last != null && System.currentTimeMillis() - last.time < 10 * 60_000) return reportLocation(id, last, null)
+
+    val provider = when {
+      android.os.Build.VERSION.SDK_INT >= 31 && LocationManager.FUSED_PROVIDER in providers -> LocationManager.FUSED_PROVIDER
+      LocationManager.NETWORK_PROVIDER in providers -> LocationManager.NETWORK_PROVIDER
+      LocationManager.GPS_PROVIDER in providers -> LocationManager.GPS_PROVIDER
+      else -> null
+    } ?: return reportLocation(id, last, if (last == null) "unavailable" else null)
+
+    val handler = Handler(Looper.getMainLooper())
+    var done = false
+    fun finish(loc: Location?) {
+      if (done) return
+      done = true
+      val fix = loc ?: last // an older fix beats none
+      reportLocation(id, fix, if (fix == null) "unavailable" else null)
+    }
+    try {
+      if (android.os.Build.VERSION.SDK_INT >= 30) {
+        val cancel = CancellationSignal()
+        handler.postDelayed({ cancel.cancel(); finish(null) }, 12_000)
+        lm.getCurrentLocation(provider, cancel, mainExecutor) { finish(it) }
+      } else {
+        val listener = object : LocationListener {
+          override fun onLocationChanged(location: Location) { finish(location) }
+          @Deprecated("API < 29") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
+          override fun onProviderEnabled(p: String) {}
+          override fun onProviderDisabled(p: String) {}
+        }
+        handler.postDelayed({ lm.removeUpdates(listener); finish(null) }, 12_000)
+        @Suppress("DEPRECATION")
+        lm.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+      }
+    } catch (e: Exception) {
+      finish(null)
+    }
+  }
+
+  private fun reportLocation(id: Int, loc: Location?, error: String?) {
+    val js = if (loc != null) {
+      "window.CCW && CCW.onNativeLocation && CCW.onNativeLocation($id, ${loc.latitude}, ${loc.longitude}, ${loc.accuracy}, ${loc.time}, null)"
+    } else {
+      "window.CCW && CCW.onNativeLocation && CCW.onNativeLocation($id, 0, 0, 0, 0, '${error ?: "unavailable"}')"
+    }
+    webView?.post { webView?.evaluateJavascript(js, null) }
   }
 
   private fun permsFor(kind: String): Array<String>? = when (kind) {
@@ -213,6 +295,7 @@ class MainActivity : TauriActivity() {
     private const val REQ_NOTIFY = 21
     private const val REQ_LOCATION = 22
     private val FLAG = Regex("^[a-z_]{1,32}$")
+    private val SITE_ORIGIN = Regex("^https://([a-z0-9-]+\\.)?coaster-count\\.com$")
   }
 
   // Android 13+ needs the user's OK to post notifications. Asked the first

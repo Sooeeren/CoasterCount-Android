@@ -1,0 +1,105 @@
+/*
+ * Experimental design (Appearance sheet → "Experimental design", Beta).
+ *
+ * Three dark-only themes from the Night Ride concepts: Night Ride (navy,
+ * lime, cyan, Space Grotesk), Afterglow (plum, orange, pink, Sora) and
+ * Ghost Train (true black, violet, mint, Manrope). Picking one switches the
+ * app to dark (35-appearance.js), so every dark rule elsewhere still
+ * applies; these override the tokens on top of it and restyle type, the
+ * tab bar and the app's own cards.
+ *
+ * html[data-ccw-design="x"] marks any of them (core.js applyTheme). The
+ * fonts come from Google Fonts (35-appearance.js loadDesignFonts).
+ *
+ * Contrast: --ccw-muted is 5.5:1 or better on --ccw-surface-2; the accent
+ * (--ccw-brand) carries --ccw-on-brand (dark) text.
+ */
+
+/* ── tokens ───────────────────────────────────────────────────────────── */
+
+html.ccw-app[data-ccw-theme="nightride"] {
+  --ccw-brand: #c6ff3d; --ccw-brand-strong: #a8e01f; --ccw-on-brand: #0b0d17;
+  --ccw-bg: #0b0d17; --ccw-surface: #151a2b; --ccw-surface-2: #1c2236; --ccw-line: #262c44;
+  --ccw-text: #eef1fa; --ccw-muted: #8a93b0; --ccw-link: #c6ff3d;
+  --ccw-focus: rgba(198, 255, 61, 0.3);
+  --ccw-x-accent-2: #3de0ff;
+  --ccw-x-font: 'Space Grotesk', system-ui, sans-serif;
+  --ccw-x-radius: 22px;
+}
+html.ccw-app[data-ccw-theme="afterglow"] {
+  --ccw-brand: #ff8a3d; --ccw-brand-strong: #f0711f; --ccw-on-brand: #140b14;
+  --ccw-bg: #140b14; --ccw-surface: #22121f; --ccw-surface-2: #2c1828; --ccw-line: #3a2134;
+  --ccw-text: #fbeef4; --ccw-muted: #b48ea4; --ccw-link: #ff8a3d;
+  --ccw-focus: rgba(255, 138, 61, 0.3);
+  --ccw-x-accent-2: #ff5fa2;
+  --ccw-x-font: Sora, system-ui, sans-serif;
+  --ccw-x-radius: 26px;
+}
+html.ccw-app[data-ccw-theme="ghosttrain"] {
+  --ccw-brand: #9b8aff; --ccw-brand-strong: #8270f5; --ccw-on-brand: #0b0820;
+  --ccw-bg: #000000; --ccw-surface: #0f0f14; --ccw-surface-2: #17171e; --ccw-line: #22222c;
+  --ccw-text: #f4f4f8; --ccw-muted: #8b8b99; --ccw-link: #9b8aff;
+  --ccw-focus: rgba(155, 138, 255, 0.32);
+  --ccw-x-accent-2: #5be3b0;
+  --ccw-x-font: Manrope, system-ui, sans-serif;
+  --ccw-x-radius: 14px;
+}
+
+html.ccw-app[data-ccw-design="x"] {
+  color-scheme: dark;
+  --ccw-shadow-pop: 0 18px 44px -12px rgba(0, 0, 0, 0.85), 0 2px 8px rgba(0, 0, 0, 0.5);
+  --ccw-tabbar-bg: var(--ccw-surface);
+  --ccw-tabbar-line: var(--ccw-line);
+  --ccw-tabbar-icon: var(--ccw-muted);
+  /* every tab takes the accent: one colour, not a rainbow */
+  --ccw-accent-0: var(--ccw-brand); --ccw-accent-1: var(--ccw-brand); --ccw-accent-2: var(--ccw-brand);
+  --ccw-accent-3: var(--ccw-brand); --ccw-accent-4: var(--ccw-brand); --ccw-accent-5: var(--ccw-brand);
+}
+
+/* ── type ─────────────────────────────────────────────────────────────── */
+
+/* The site and our own sheets name Montserrat on many elements; recaps and
+   the setup wizard keep theirs. */
+html.ccw-app[data-ccw-design="x"] body,
+html.ccw-app[data-ccw-design="x"] body :is(h1, h2, h3, h4, h5, h6, p, a, span, div, li, td, th,
+  label, input, select, textarea, button, b, strong, small, em):not(.ccw-recap *):not(.ccw-setup *) {
+  font-family: var(--ccw-x-font) !important;
+}
+html.ccw-app[data-ccw-design="x"] body :is(h1, h2):not(.ccw-recap *):not(.ccw-setup *) {
+  letter-spacing: -0.02em;
+}
+
+/* ── floating tab bar: a solid pill; the active tab fills with the accent ─ */
+
+html.ccw-app[data-ccw-design="x"] body > header > nav:not(:first-of-type):not(.hide_mobile) {
+  border-radius: 34px;
+  background: color-mix(in srgb, var(--ccw-tabbar-bg) 94%, transparent);
+  box-shadow: var(--ccw-shadow-pop), 0 0 32px -12px color-mix(in srgb, var(--ccw-brand) 55%, transparent);
+}
+html.ccw-app[data-ccw-design="x"] body > header > nav:not(:first-of-type) > p,
+html.ccw-app[data-ccw-design="x"] body > header > nav:not(:first-of-type) > a.image.show_mobile {
+  border-radius: 24px;
+}
+html.ccw-app[data-ccw-design="x"] body > header > nav:not(:first-of-type) > p.ccw-tab-open,
+html.ccw-app[data-ccw-design="x"] body > header > nav:not(:first-of-type):not(.ccw-menu-open) > .ccw-tab-current.ccw-tab-current {
+  background: var(--ccw-brand) !important;
+  color: var(--ccw-on-brand) !important;
+}
+html.ccw-app[data-ccw-design="x"] body > header > nav > * > .ccw-tab-label {
+  font-family: var(--ccw-x-font);
+  font-weight: 700;
+}
+
+/* ── the app's own sheets and cards ───────────────────────────────────── */
+
+html.ccw-app[data-ccw-design="x"] .ccw-sheet {
+  font-family: var(--ccw-x-font);
+}
+html.ccw-app[data-ccw-design="x"] .ccw-card {
+  border-radius: var(--ccw-x-radius);
+}
+
+/* a thin accent line under the header, the design's motif */
+html.ccw-app[data-ccw-design="x"] body > header {
+  box-shadow: inset 0 -1px 0 var(--ccw-line), 0 1px 0 color-mix(in srgb, var(--ccw-x-accent-2) 35%, transparent);
+}

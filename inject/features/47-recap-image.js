@@ -296,20 +296,41 @@
     a.remove();
   }
 
+  // No native bridge on iOS: the share sheet (Web Share with a file) saves
+  // to Photos and shares. Elsewhere the image downloads.
+  function webShare(c, name) {
+    if (!navigator.canShare || !window.File) return null;
+    return new Promise(function (resolve) { c.toBlob(resolve, 'image/png'); }).then(function (blob) {
+      var file = new File([blob], name + '.png', { type: 'image/png' });
+      if (!navigator.canShare({ files: [file] })) return null;
+      return navigator.share({ files: [file] }).then(
+        function () { return ''; },
+        function (e) { return e && e.name === 'AbortError' ? '' : "Couldn't share the image."; }
+      );
+    });
+  }
+
+  function fallback(c, name) {
+    var shared = CCW.platform === 'ios' ? webShare(c, name) : null;
+    return Promise.resolve(shared).then(function (r) {
+      if (r !== null) return r;
+      download(c, name);
+      return 'Downloaded';
+    });
+  }
+
   function save(c, name) {
     var n = window.CCWNative;
     if (n && n.saveImage) {
       return Promise.resolve(n.saveImage(base64(c), name) ? 'Saved to Pictures › Coaster-Count' : "Couldn't save the image.");
     }
-    download(c, name);
-    return Promise.resolve('Downloaded');
+    return fallback(c, name);
   }
 
   function share(c, name) {
     var n = window.CCWNative;
     if (n && n.shareImage) return Promise.resolve(n.shareImage(base64(c), name) ? '' : "Couldn't share the image.");
-    download(c, name);
-    return Promise.resolve('Downloaded');
+    return fallback(c, name);
   }
 
   CCW.recapImage = {

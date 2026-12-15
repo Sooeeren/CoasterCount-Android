@@ -52,16 +52,8 @@ CCW.feature('setup', function (CCW) {
   function permission(kind) {
     try { return native && native.permission ? native.permission(kind) : 'none'; } catch (e) { return 'none'; }
   }
-  var waiting = {};
-  CCW.onPermission = function (kind, granted) {
-    var cb = waiting[kind];
-    delete waiting[kind];
-    if (cb) cb(!!granted);
-  };
   function ask(kind, cb) {
-    if (!native || !native.requestPermission) return cb(false);
-    waiting[kind] = cb;
-    try { native.requestPermission(kind); } catch (e) { delete waiting[kind]; cb(false); }
+    CCW.askPermission(kind, cb); // core.js
   }
 
   var TRACK = 'M-10 150 L50 150 C80 150 90 30 130 30 C165 30 170 175 215 175 C255 175 258 85 290 85 C318 85 325 135 352 135 C372 135 380 112 410 112';
@@ -150,7 +142,7 @@ CCW.feature('setup', function (CCW) {
     (CCW.appearance ? CCW.appearance.THEMES : []).forEach(function (t, i) {
       var b = button('', 'ccw-su-swatch', function () {
         state.theme = t.id;
-        document.documentElement.setAttribute('data-ccw-theme', t.id); // live
+        CCW.applyTheme(t.id); // live
         [].forEach.call(sw.children, function (x) { x.setAttribute('aria-checked', String(x === b)); });
         syncPhone();
       });

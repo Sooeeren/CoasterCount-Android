@@ -1,0 +1,91 @@
+# Unsigned iOS build (CoasterCount-unsigned.ipa).
+#
+# iOS apps can only be built on macOS, so this runs on GitHub's macOS
+# runners: on every published release (the IPA is attached to it) and on
+# demand from the Actions tab (the IPA is a workflow artifact).
+#
+# The IPA is not signed. Install it with a sideloading tool that signs it
+# with your own Apple ID (AltStore, SideStore, Sideloadly) or on a
+# jailbroken device. See README.md → Install → iOS.
+#
+# src-tauri/gen/apple is generated here on every run (`tauri ios init`);
+# it isn't committed. Info.ios.plist in src-tauri is merged into the app's
+# Info.plist (location prompt text for Nearby).
+
+name: iOS (unsigned)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write # attach the IPA to the release
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust for iOS
+        run: rustup target add aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: npx tauri ios init --ci
+
+      - name: Build (no code signing)
+        run: |
+          set -euo pipefail
+          cd src-tauri/gen/apple
+          PROJECT=$(ls -d *.xcodeproj | head -n1)
+          SCHEME=$(xcodebuild -list -project "$PROJECT" | awk '/Schemes:/{f=1;next} f && NF {gsub(/^ +/,""); print; exit}')
+          echo "project=$PROJECT scheme=$SCHEME"
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package the IPA
+        run: |
+          set -euo pipefail
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' -type d | head -n1)
+          test -n "$APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/CoasterCount-unsigned.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/CoasterCount-unsigned.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoasterCount-unsigned-ipa
+          path: CoasterCount-unsigned.ipa
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" CoasterCount-unsigned.ipa --clobber

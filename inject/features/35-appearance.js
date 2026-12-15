@@ -20,6 +20,20 @@
   } catch (e) {}
 })();
 
+// The experimental design (styles/14-experimental.css) has its own type.
+// Loaded only while one of its themes is on; the site's CSP allows Google
+// Fonts. Offline, the system font stands in.
+var DESIGN_FONTS = 'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Sora:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap';
+CCW.loadDesignFonts = function (theme) {
+  if (!CCW.isExperimental(theme) || document.getElementById('ccw-design-fonts')) return;
+  var link = document.createElement('link');
+  link.id = 'ccw-design-fonts';
+  link.rel = 'stylesheet';
+  link.href = DESIGN_FONTS;
+  (document.head || document.documentElement).appendChild(link);
+};
+CCW.loadDesignFonts(CCW.theme());
+
 CCW.feature('appearance', function (CCW) {
   var THEMES = [
     { id: 'classic', name: 'Classic', a: '#004a80', b: '#7cb8ec' },
@@ -30,6 +44,14 @@ CCW.feature('appearance', function (CCW) {
     { id: 'ocean', name: 'Ocean', a: '#0f766e', b: '#5eead4' },
     { id: 'cherry', name: 'Cherry', a: '#be123c', b: '#fda4af' },
   ];
+  // Experimental design: always dark; picking one switches the app to dark
+  // and remembers the mode to go back to (mode_before_x).
+  var EXPERIMENTAL = [
+    { id: 'nightride', name: 'Night Ride', bg: '#0b0d17', a: '#c6ff3d', b: '#3de0ff' },
+    { id: 'afterglow', name: 'Afterglow', bg: '#140b14', a: '#ff8a3d', b: '#ff5fa2' },
+    { id: 'ghosttrain', name: 'Ghost Train', bg: '#000000', a: '#9b8aff', b: '#5be3b0' },
+  ];
+  var TRACK = '<svg viewBox="0 0 120 48" aria-hidden="true" preserveAspectRatio="none"><path d="M-4 40 C18 40 22 10 40 10 S60 40 74 34 S92 6 108 8 S120 22 126 20" fill="none" stroke-width="3" stroke-linecap="round"/></svg>';
   var MODES = [
     { id: 'system', name: 'System' },
     { id: 'light', name: 'Light' },
@@ -43,11 +65,15 @@ CCW.feature('appearance', function (CCW) {
     var mode = 'system';
     try { if (native && native.mode) mode = native.mode(); } catch (e) {}
     if (!native) mode = CCW.settings.get('mode', 'system');
-    return { mode: mode, theme: CCW.theme() };
+    var theme = CCW.theme();
+    if (CCW.isExperimental(theme)) mode = 'dark';
+    return { mode: mode, theme: theme };
   }
 
   function save(mode, theme) {
-    document.documentElement.setAttribute('data-ccw-theme', theme);
+    if (CCW.isExperimental(theme)) mode = 'dark'; // the experimental design is dark only
+    CCW.applyTheme(theme);
+    CCW.loadDesignFonts(theme);
     CCW.settings.set('theme', theme);
     CCW.settings.set('mode', mode);
     try {
@@ -99,14 +125,16 @@ CCW.feature('appearance', function (CCW) {
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(m.id === state.mode));
       b.addEventListener('click', function () {
-        if (m.id === state.mode) return;
+        if (m.id === state.mode || CCW.isExperimental(state.theme)) return;
         state.mode = m.id;
-        [].forEach.call(seg.children, function (x) { x.setAttribute('aria-checked', String(x === b)); });
+        refresh();
         save(state.mode, state.theme); // native recreates the screen for this
       });
       seg.appendChild(b);
     });
     modeCard.appendChild(seg);
+    var modeNote = el('p', 'ccw-mode-note', 'The experimental design is always dark.');
+    modeCard.appendChild(modeNote);
 
     // themes
     var themeCard = el('div', 'ccw-card ccw-appearance');
@@ -124,14 +152,70 @@ CCW.feature('appearance', function (CCW) {
       dot.innerHTML = CHECK;
       b.appendChild(dot);
       b.appendChild(el('span', 'ccw-swatch-name', t.name));
-      b.addEventListener('click', function () {
-        state.theme = t.id;
-        [].forEach.call(grid.children, function (x) { x.setAttribute('aria-checked', String(x === b)); });
-        save(state.mode, state.theme);
-      });
+      b.addEventListener('click', function () { choose(t.id); });
+      b.dataset.theme = t.id;
       grid.appendChild(b);
     });
     themeCard.appendChild(grid);
+
+    // experimental design
+    var xCard = el('div', 'ccw-card ccw-appearance ccw-x-card');
+    var xHead = el('h4', null, 'Experimental design');
+    xHead.appendChild(el('span', 'ccw-beta', 'Beta'));
+    xCard.appendChild(xHead);
+    xCard.appendChild(el('p', 'ccw-x-intro', 'A darker, bolder look with new type, rounder cards and a glowing tab bar. Still being worked on.'));
+    var xGrid = el('div', 'ccw-x-themes');
+    xGrid.setAttribute('role', 'radiogroup');
+    xGrid.setAttribute('aria-label', 'Experimental design');
+    EXPERIMENTAL.forEach(function (t) {
+      var b = el('button', 'ccw-x-theme');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset.theme = t.id;
+      var art = el('span', 'ccw-x-art');
+      art.style.background = t.bg;
+      art.style.color = t.a;
+      art.innerHTML = TRACK;
+      var dot = el('span', 'ccw-x-dot');
+      dot.style.background = t.b;
+      art.appendChild(dot);
+      b.appendChild(art);
+      b.appendChild(el('span', 'ccw-x-name', t.name));
+      b.addEventListener('click', function () { choose(t.id); });
+      xGrid.appendChild(b);
+    });
+    xCard.appendChild(xGrid);
+
+    function refresh() {
+      var x = CCW.isExperimental(state.theme);
+      [].forEach.call(seg.children, function (btn, i) {
+        btn.setAttribute('aria-checked', String(MODES[i].id === state.mode));
+        btn.disabled = x;
+      });
+      modeCard.classList.toggle('ccw-locked', x);
+      [].forEach.call(grid.children, function (btn) {
+        btn.setAttribute('aria-checked', String(btn.dataset.theme === state.theme));
+      });
+      [].forEach.call(xGrid.children, function (btn) {
+        btn.setAttribute('aria-checked', String(btn.dataset.theme === state.theme));
+      });
+    }
+
+    function choose(id) {
+      if (id === state.theme) return;
+      var wasX = CCW.isExperimental(state.theme);
+      var isX = CCW.isExperimental(id);
+      if (isX && !wasX) {
+        CCW.settings.set('mode_before_x', state.mode);
+        state.mode = 'dark';
+      } else if (!isX && wasX) {
+        state.mode = CCW.settings.get('mode_before_x', 'system');
+      }
+      state.theme = id;
+      refresh();
+      save(state.mode, state.theme);
+    }
+    refresh();
 
     sheet = el('div', 'ccw-sheet');
     sheet.setAttribute('role', 'dialog');
@@ -140,6 +224,7 @@ CCW.feature('appearance', function (CCW) {
     var body = el('div', 'ccw-sheet-body');
     body.appendChild(modeCard);
     body.appendChild(themeCard);
+    body.appendChild(xCard);
     body.appendChild(el('p', 'ccw-fine', 'The theme colours buttons, links and the tab bar. Your recaps keep their own colours.'));
     if (CCW.setup) {
       var again = el('button', 'ccw-btn ccw-btn-secondary ccw-setup-again', 'Run the setup again');
@@ -185,7 +270,7 @@ CCW.feature('appearance', function (CCW) {
     return true;
   }
 
-  CCW.appearance = { open: open, current: current, set: save, THEMES: THEMES };
+  CCW.appearance = { open: open, current: current, set: save, THEMES: THEMES, EXPERIMENTAL: EXPERIMENTAL };
 
   var container = document.getElementById('submenu_container');
   if (!addMenuEntries() && container) {

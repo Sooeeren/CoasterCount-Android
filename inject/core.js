@@ -24,7 +24,11 @@ var SITE_HOST_RE = /(^|\.)coaster-count\.com$/i;
 CCW.isApp = true;
 // Android runs init scripts in every frame (maps, PayPal, …) — top frame only.
 CCW.isSite = window.top === window && SITE_HOST_RE.test(location.hostname);
-CCW.platform = /android/i.test(navigator.userAgent) ? 'android' : 'desktop';
+CCW.platform = /android/i.test(navigator.userAgent)
+  ? 'android'
+  : /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+    ? 'ios'
+    : 'desktop';
 if (!CCW.isSite) return;
 
 // ── settings (localStorage, scoped per subdomain by the browser) ────────────
@@ -117,7 +121,7 @@ function markDocument() {
   if (!root) return false;
   root.classList.add('ccw-app', 'ccw-' + CCW.platform);
   CCW.applyInsets();
-  if (!root.hasAttribute('data-ccw-theme')) root.setAttribute('data-ccw-theme', CCW.theme());
+  if (!root.hasAttribute('data-ccw-theme')) CCW.applyTheme(CCW.theme());
   return true;
 }
 
@@ -129,6 +133,42 @@ CCW.theme = function () {
     if (t) return t;
   } catch (e) {}
   return CCW.settings.get('theme', 'classic');
+};
+
+// Experimental design (styles/14-experimental.css): its own dark-only
+// themes, which also restyle shapes and type, not only colours. They carry
+// html[data-ccw-design="x"] on top of their data-ccw-theme.
+CCW.EXPERIMENTAL_THEMES = ['nightride', 'afterglow', 'ghosttrain'];
+CCW.isExperimental = function (theme) {
+  return CCW.EXPERIMENTAL_THEMES.indexOf(theme) !== -1;
+};
+CCW.applyTheme = function (theme) {
+  var root = document.documentElement;
+  if (!root) return;
+  root.setAttribute('data-ccw-theme', theme);
+  if (CCW.isExperimental(theme)) root.setAttribute('data-ccw-design', 'x');
+  else root.removeAttribute('data-ccw-design');
+};
+
+// Runtime permissions, asked natively (MainActivity.requestPermission);
+// the answer comes back through CCW.onPermission. cb(granted).
+var permissionWaiters = {};
+CCW.askPermission = function (kind, cb) {
+  var native = window.CCWNative;
+  if (!native || !native.requestPermission) return cb(false);
+  (permissionWaiters[kind] = permissionWaiters[kind] || []).push(cb);
+  try {
+    native.requestPermission(kind);
+  } catch (e) {
+    CCW.onPermission(kind, false);
+  }
+};
+CCW.onPermission = function (kind, granted) {
+  var waiting = permissionWaiters[kind] || [];
+  delete permissionWaiters[kind];
+  waiting.forEach(function (cb) {
+    try { cb(!!granted); } catch (e) {}
+  });
 };
 
 // System bar heights from MainActivity (older WebViews report 0 for the CSS
