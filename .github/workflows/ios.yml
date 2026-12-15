@@ -18,6 +18,10 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the IPA to (e.g. v0.5.0); empty = artifact only
+        required: false
 
 permissions:
   contents: write # attach the IPA to the release
@@ -47,7 +51,15 @@ jobs:
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
 
       - name: Generate the Xcode project
-        run: npx tauri ios init --ci
+        run: |
+          set -euo pipefail
+          npx tauri ios init --ci
+          # `tauri ios build` would merge src-tauri/Info.ios.plist; we build
+          # with xcodebuild, so merge it here (location text for Nearby).
+          PLIST=$(find src-tauri/gen/apple -path '*_iOS/Info.plist' | head -n1)
+          test -n "$PLIST"
+          /usr/libexec/PlistBuddy -c "Merge src-tauri/Info.ios.plist" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$PLIST"
 
       # `tauri ios build` insists on signing, so the Rust library is built
       # here and Xcode's "Build Rust Code" phase (which only works while
@@ -86,6 +98,7 @@ jobs:
           set -euo pipefail
           APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' -type d | head -n1)
           test -n "$APP"
+          /usr/libexec/PlistBuddy -c "Print :NSLocationWhenInUseUsageDescription" "$APP/Info.plist"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/CoasterCount-unsigned.ipa" Payload)
@@ -97,7 +110,8 @@ jobs:
           path: CoasterCount-unsigned.ipa
 
       - name: Attach to the release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" CoasterCount-unsigned.ipa --clobber
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$TAG" CoasterCount-unsigned.ipa --clobber
