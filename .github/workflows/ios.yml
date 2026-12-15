@@ -49,11 +49,23 @@ jobs:
       - name: Generate the Xcode project
         run: npx tauri ios init --ci
 
-      - name: Build (no code signing)
+      # `tauri ios build` insists on signing, so the Rust library is built
+      # here and Xcode's "Build Rust Code" phase (which only works while
+      # `tauri ios build` runs) is switched off.
+      - name: Build the Rust library
+        run: >
+          cargo build --manifest-path src-tauri/Cargo.toml --lib --release
+          --target aarch64-apple-ios --features tauri/custom-protocol
+
+      - name: Build the app (no code signing)
         run: |
           set -euo pipefail
           cd src-tauri/gen/apple
+          mkdir -p Externals/arm64/release
+          cp ../../target/aarch64-apple-ios/release/libcoastercount_lib.a Externals/arm64/release/libapp.a
           PROJECT=$(ls -d *.xcodeproj | head -n1)
+          perl -0pi -e 's/shellScript = "(?:[^"\\]|\\.)*xcode-script(?:[^"\\]|\\.)*";/shellScript = "exit 0";/g' "$PROJECT/project.pbxproj"
+          if grep -q 'xcode-script' "$PROJECT/project.pbxproj"; then echo "Rust build phase still present"; exit 1; fi
           SCHEME=$(xcodebuild -list -project "$PROJECT" | awk '/Schemes:/{f=1;next} f && NF {gsub(/^ +/,""); print; exit}')
           echo "project=$PROJECT scheme=$SCHEME"
           xcodebuild \
