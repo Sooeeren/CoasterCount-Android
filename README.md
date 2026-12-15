@@ -2,18 +2,21 @@
 
 <img src="docs/icon-128.png" width="96" height="96" alt="Coaster-Count app icon">
 
-# Coaster-Count for Android
+# Coaster-Count for Android and iOS
 
 > **Unofficial project:** this app is not affiliated with, endorsed by or maintained by Coaster-Count or its operators.
 
-**[coaster-count.com](https://coaster-count.com) as a fast, clean Android app.**<br>
+**[coaster-count.com](https://coaster-count.com) as a fast, clean app for your phone.**<br>
 Count your rides, browse the catalogue and compare rankings, with a modern look that follows your phone's light or dark mode.
 
 [![Latest release](https://img.shields.io/github/v/release/Sooeeren/CoasterCount-Android?label=release&color=004a80)](https://github.com/Sooeeren/CoasterCount-Android/releases/latest)
 ![Android 7+](https://img.shields.io/badge/Android-7.0%2B-004a80)
+![iOS beta](https://img.shields.io/badge/iOS-beta%2C%20sideload-004a80)
 ![Built with Tauri 2](https://img.shields.io/badge/built%20with-Tauri%202-004a80)
 
-[**Download the APK**](https://github.com/Sooeeren/CoasterCount-Android/releases/latest/download/CoasterCount.apk)
+[**Download for Android**](https://github.com/Sooeeren/CoasterCount-Android/releases/latest/download/CoasterCount.apk)
+&nbsp;·&nbsp;
+[**Download for iPhone (beta)**](https://github.com/Sooeeren/CoasterCount-Android/releases/latest/download/CoasterCount-unsigned.ipa)
 
 <br>
 
@@ -27,6 +30,8 @@ Count your rides, browse the catalogue and compare rankings, with a modern look 
 
 ## Install
 
+### Android
+
 1. Open the [latest release](https://github.com/Sooeeren/CoasterCount-Android/releases/latest) on your phone and download **CoasterCount.apk**.
 2. Open it. Android asks once to allow installs from your browser. Allow it, then tap **Install**.
 3. Sign in with your Coaster-Count account as usual.
@@ -34,14 +39,49 @@ Count your rides, browse the catalogue and compare rankings, with a modern look 
 **Updates install from inside the app.** When a new version is out, a banner offers it on launch.
 You can also check any time under **ⓘ / ⋯ → About this app**.
 
-### iOS (unsigned, experimental)
+### iPhone and iPad (beta)
 
-Every release also has **CoasterCount-unsigned.ipa**, built by GitHub Actions
-([`.github/workflows/ios.yml`](.github/workflows/ios.yml)). It isn't signed, so iOS won't install it as is:
-sign and install it with a sideloading tool and your own Apple ID, such as
-[AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io).
-A free Apple ID has to re-sign it every 7 days. The iOS build has no in-app updates (the update button opens
-the release page), no recap notifications, and recap images save through the share sheet; everything else is the same.
+There's no App Store version. Each release has an **unsigned** app file,
+[CoasterCount-unsigned.ipa](https://github.com/Sooeeren/CoasterCount-Android/releases/latest/download/CoasterCount-unsigned.ipa),
+which you sign with your own Apple ID using a free sideloading tool. That makes it an app only you
+can install, on your own devices.
+
+**What you need**
+- An Apple ID. A free one works; it just needs re-signing more often (see below).
+- **Developer Mode** on the iPhone (iOS 16 and later): *Settings → Privacy & Security → Developer Mode*.
+  It appears after the first sideloaded install; switch it on and restart.
+- For the first install: a computer (Windows or Mac) and a cable.
+
+**Install it once**
+1. Install a sideloading tool: [SideStore](https://sidestore.io), [AltStore](https://altstore.io)
+   (with AltServer on your computer) or [Sideloadly](https://sideloadly.io). Each one's site walks you through setting it up.
+2. Download **CoasterCount-unsigned.ipa** to the iPhone (or the computer, for Sideloadly).
+3. Open it in the tool (*My Apps → +* in SideStore and AltStore, drag it in for Sideloadly), sign in with your Apple ID and install.
+4. If iOS says the developer isn't trusted: *Settings → General → VPN & Device Management*, tap your Apple ID, **Trust**.
+
+**Keep it signed automatically**
+
+With a free Apple ID, apps you sign yourself stop opening after **7 days**, and you can have at
+most 3 of them. Re-signing (a "refresh") resets the 7 days and keeps the app and your login. You
+don't have to do it by hand:
+
+| Tool | How it refreshes on its own |
+|---|---|
+| **SideStore** | Refreshes on the iPhone itself, no computer needed after setup. Add a daily automation in the **Shortcuts** app (*Automation → Time of Day → Refresh All* from SideStore) and it renews every app in the background. |
+| **AltStore** | Refreshes in the background whenever the iPhone and a computer running **AltServer** are on the same Wi-Fi. Keep AltServer running at login and, for a guaranteed daily run, add the same Shortcuts automation with AltStore's *Refresh All*. |
+| **Sideloadly** | Turn on **automatic refresh** for the app. Sideloadly then renews it over Wi-Fi in the background while it runs on your computer. |
+| **Paid Apple Developer account** | A signed app lasts **a year** instead of 7 days, with no app limit. Sign the IPA with your developer certificate in any of the tools above. |
+
+Whichever you use, open the tool every now and then. If an app has expired anyway, a manual
+refresh brings it back with your data intact.
+
+**Updating:** download the new IPA from the [latest release](https://github.com/Sooeeren/CoasterCount-Android/releases/latest)
+and install it over the old one with the same tool and Apple ID. The app's update button opens that
+page for you.
+
+**Differences on iOS:** no in-app updates and no recap notifications, and recap images save through
+the share sheet. Everything else is the same as on Android. The iOS version is new: if something
+looks wrong, please [open an issue](https://github.com/Sooeeren/CoasterCount-Android/issues).
 
 ## What's different from the website
 
@@ -61,95 +101,43 @@ the release page), no recap notifications, and recap images save through the sha
 
 Everything you see is the live coaster-count.com: your account, counts and data stay on the site.
 
----
+## Privacy
 
-## How it works
+- **Your account stays with Coaster-Count.** You log in on coaster-count.com itself, and your counts
+  and data live there. The app adds no account, tracking or analytics of its own.
+- **Location** is only used for Nearby, and only when you open it.
+- **Other services the app talks to:** [Queue-Times.com](https://queue-times.com) for wait times on park pages,
+  GitHub to check for updates, and Google Fonts for the experimental design's typefaces. Links to
+  other websites open in your browser.
 
-```
-App start ─► src/index.html            splash + connectivity check (bundled)
-                │ location.replace
-                ▼
-        https://coaster-count.com  ◄── injection bundle runs at document start on every page
-                │                      inject/core.js + styles/*.css + features/*.js
-                │ link to another site
-                ▼
-        system browser
-```
+## Questions
 
-| Piece | Where | What it does |
-|---|---|---|
-| Window + navigation guard | `src-tauri/src/lib.rs`, `nav.rs` | Creates the webview, injects the bundle, keeps `*.coaster-count.com` in the app |
-| Rust commands | `src-tauri/src/commands.rs` | `app_info`, `open_external`, `install_update`, callable from injected JS |
-| Permissions | `src-tauri/capabilities/remote.json` | The **only** things the live site may call |
-| Update installer | `src-tauri/plugins/apk-installer` | Kotlin plugin: downloads the APK, opens Android's installer |
-| Injection bundle | `src-tauri/build.rs` | Bundles `inject/**` into one script at compile time |
-| Runtime API | `inject/core.js` | `window.CCW`: styles, feature registry, IPC bridge, link handling |
-| Splash / offline | `src/index.html` | Probes the network, then hands over to the site |
+**Nearby can't find me.** Check that the app may use your location (*Settings → Apps → Coaster-Count → Permissions*,
+on iPhone *Settings → Coaster-Count → Location*). Approximate location is enough. Indoors it can take a few seconds.
 
-## Customising
+**Will updating log me out?** No. Updates keep your login on Android, and on iPhone as long as you
+install over the old app with the same Apple ID.
 
-### Styles
+**Android says the app isn't installed.** That happens when the installed copy was built by someone
+else (a different signature). Uninstall it first, then install the release, and log in again.
 
-CSS in `inject/styles/` is bundled in alphabetical order and applied **after** the site's own
-stylesheet. Scope rules under `html.ccw-app`. Prefix a file with `_` to disable it.
+**The iPhone app won't open anymore.** Its 7 days ran out: refresh it in your sideloading tool,
+and set up automatic refresh (above) so it doesn't happen again.
 
-| File | Covers |
-|---|---|
-| `00-app-base.css` | Safe areas (edge-to-edge), page layout, no sideways scroll |
-| `10-theme.css` | Design tokens (`--ccw-*`) for light and dark: change colours here |
-| `20-chrome.css` | Header, floating bottom nav, menus, footer |
-| `30-home.css` | Full-screen home, Log in / Join buttons |
-| `40-forms.css` | Full-screen popups, inputs, buttons, selects |
-| `50-content.css` | Headings, tables, stats, rankings, news; dark-mode repairs |
-| `60-app.css` | App-owned UI: About sheet, update banner |
+**Something looks broken.** The app shows the live website, which can change at any time. Please
+[open an issue](https://github.com/Sooeeren/CoasterCount-Android/issues) with a screenshot.
 
-### Features
+## For developers
 
-Drop a JS file into `inject/features/`. Each runs isolated in its own `try/catch`:
-
-```js
-CCW.feature('bigger-counters', function (CCW) {
-  document.querySelectorAll('.count').forEach((el) => el.classList.add('ccw-big'));
-}, { defaultEnabled: true });
-```
-
-API (see `inject/core.js`): `CCW.feature`, `CCW.css`, `CCW.onReady`, `CCW.onNavigate`, `CCW.invoke`,
-`CCW.openExternal`, `CCW.isInternalUrl`, `CCW.settings`, `CCW.isFeatureEnabled`, `CCW.setFeatureEnabled`,
-`CCW.updates.check` / `CCW.updates.install`.
-
-### Native (Rust) features
-
-1. Add a `#[tauri::command]` in `src-tauri/src/commands.rs` and register it in `lib.rs`.
-2. Add its name to `APP_COMMANDS` in `src-tauri/build.rs`.
-3. Grant `allow-<name>` (underscores become hyphens) in `capabilities/remote.json`.
-4. Call it from JS: `CCW.invoke('my_command', { … })`.
-
-Anything in `remote.json` is callable by **any** script on coaster-count.com, so validate arguments in Rust.
-
-## Building
-
-You need Node 20+, Rust (on Windows the MSVC toolchain), the Android SDK + NDK, and a JDK
-(Android Studio's bundled one works). On Windows also turn on Developer Mode (for symlinks).
-
-```powershell
-$env:JAVA_HOME    = "C:\Program Files\Android\Android Studio\jbr"
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-$env:NDK_HOME     = "$env:LOCALAPPDATA\Android\Sdk\ndk\<version>"
-
-npm install
-npm run android:build:debug -- --target aarch64   # debug APK, installable as-is
-npm run android:dev                               # live on a device or emulator
-```
-
-Debug builds can be inspected from desktop Chrome at `chrome://inspect`.
-Turn on logging there with `CCW.settings.set('debug', 1)`.
-
-**App icon:** `assets/icon.png` is generated from the brand mark in `assets/brand-mark.svg`;
-`npm run icons` rebuilds it and every launcher size.
+The app is a [Tauri 2](https://tauri.app) shell around the live site: it loads coaster-count.com and
+restyles and extends it with CSS and JavaScript injected into every page (`inject/`), plus a few native
+pieces for Android (`src-tauri/`). Android builds with `npm run android:build`; the iOS app is built by
+GitHub Actions ([`ios.yml`](.github/workflows/ios.yml)). [AGENTS.md](AGENTS.md) explains how it's put
+together, how to build and test it, and how releases work. Contributions are welcome.
 
 ## Credits
 
 All content, data and the Coaster-Count name and logo belong to [coaster-count.com](https://coaster-count.com).
-This repository only contains the Android shell and its styling.
+This repository only contains the app shell and its styling. Wait times by [Queue-Times.com](https://queue-times.com).
 
 Built by [Sooeeren](https://github.com/Sooeeren) together with [Claude](https://claude.com/claude-code) (Anthropic).
