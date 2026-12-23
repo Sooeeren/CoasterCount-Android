@@ -9,7 +9,7 @@
 CCW.feature('control-icons', function () {
   var DARK_FILL = '#c9d0da';
   var dark = window.matchMedia('(prefers-color-scheme: dark)');
-  var cache = {}; // original background-image per element, keyed by index
+  var cache = new WeakMap(); // select → the site's own background-image
 
   function recolour(dataUri, fill) {
     var m = /^url\("data:image\/svg\+xml;base64,([^"]+)"\)$/.exec(dataUri.trim());
@@ -39,16 +39,21 @@ CCW.feature('control-icons', function () {
   }
 
   function apply() {
-    var selects = document.querySelectorAll('select');
+    // The recap's day picker has its own arrow (62-recap.css).
+    var selects = document.querySelectorAll('select:not(.ccw-dy-select)');
     for (var i = 0; i < selects.length; i++) {
       var el = selects[i];
-      if (!(i in cache)) {
+      if (!cache.has(el)) {
         el.style.backgroundImage = '';
-        cache[i] = getComputedStyle(el).backgroundImage;
+        cache.set(el, getComputedStyle(el).backgroundImage);
       }
-      var original = cache[i];
+      var original = cache.get(el);
       if (!original || original === 'none') continue;
 
+      // Read the site's own positions, not the ones set here for the other theme.
+      ['background-image', 'background-position', 'background-size', 'background-repeat'].forEach(function (p) {
+        el.style.removeProperty(p);
+      });
       var parts = layers(original);
       var kept = [], positions = [], sizes = [];
       var cs = getComputedStyle(el);
@@ -69,4 +74,13 @@ CCW.feature('control-icons', function () {
 
   apply();
   if (dark.addEventListener) dark.addEventListener('change', apply);
+
+  // Popups are loaded later and bring their own filters.
+  var popup = document.getElementById('popup');
+  if (popup) {
+    new MutationObserver(function () {
+      var fresh = [].some.call(popup.querySelectorAll('select'), function (el) { return !cache.has(el); });
+      if (fresh) apply();
+    }).observe(popup, { childList: true, subtree: true });
+  }
 });

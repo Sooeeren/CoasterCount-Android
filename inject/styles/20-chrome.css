@@ -195,7 +195,8 @@ html.ccw-app body > header > nav:not(:first-of-type):not(.ccw-menu-open) > .ccw-
   flex-shrink: 0;
   padding: 0 16px 0 14px !important;
   background: color-mix(in srgb, var(--ccw-accent) 16%, transparent) !important;
-  color: var(--ccw-accent) !important;
+  /* some text colour mixed in: the plain accents are too light on their tint */
+  color: color-mix(in srgb, var(--ccw-accent) 72%, var(--ccw-text)) !important;
 }
 html.ccw-app body > header > nav > p.ccw-tab-open .ccw-tab-label,
 html.ccw-app body > header > nav:not(.ccw-menu-open) > .ccw-tab-current .ccw-tab-label {

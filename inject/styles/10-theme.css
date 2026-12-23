@@ -61,7 +61,7 @@ html.ccw-app {
 
 @media (prefers-color-scheme: dark) {
   html.ccw-app {
-    --ccw-brand: #2f7fc4;        /* lifted so filled buttons read on dark */
+    --ccw-brand: #2a76b8;        /* lifted so filled buttons read on dark */
     --ccw-brand-strong: #256aa6;
     --ccw-bg: #0d1015;
     --ccw-surface: #161a21;

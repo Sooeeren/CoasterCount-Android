@@ -1,0 +1,198 @@
+/*
+ * What's inside the site's popups (#popup, #dialog), and leftovers of its
+ * light-only styles on normal pages.
+ *
+ * 50-content.css restyles text, tables and icons under #main_content only;
+ * popups are a separate tree, so they need the same treatment here.
+ */
+
+/* ── popup text ───────────────────────────────────────────────────────── */
+
+html.ccw-app :is(#popup_content, #dialog) {
+  color: var(--ccw-text);
+}
+html.ccw-app :is(#popup_content, #dialog) :is(h1, h2, h3, h4, p, li, dt, dd, label, td):not([class^="color_"]):not([class*=" color_"]) {
+  color: var(--ccw-text);
+}
+html.ccw-app #popup_content :is(p, li, td) a:not(.button):not([class*="bg_color"]):not([class*="ccw-"]) {
+  color: var(--ccw-link) !important;
+}
+
+/* ── popup tables ─────────────────────────────────────────────────────── */
+
+html.ccw-app #popup_content table {
+  border-collapse: collapse;
+  background: transparent !important;
+}
+html.ccw-app #popup_content tr {
+  background: transparent !important;
+  background-image: none !important;
+}
+html.ccw-app #popup_content tbody tr {
+  border-bottom: 1px solid var(--ccw-line) !important;
+}
+html.ccw-app #popup_content tbody tr:last-child {
+  border-bottom: 0 !important;
+}
+html.ccw-app #popup_content th,
+html.ccw-app #popup_content th p {
+  color: var(--ccw-muted) !important;
+}
+html.ccw-app #popup_content td.section_header {
+  background: var(--ccw-surface-2) !important;
+  background-image: none !important;
+  border-color: var(--ccw-line) !important;
+}
+
+/* ── calendar (date of a credit) ──────────────────────────────────────── */
+
+html.ccw-app #calendar {
+  height: auto !important;
+  /* room for six weeks, so the buttons below don't jump between months */
+  min-height: 350px;
+}
+html.ccw-app #popup_content table.calendar tr {
+  border: 0 !important;
+}
+html.ccw-app #popup_content table.calendar th.center p {
+  color: var(--ccw-text) !important;
+  font-size: 15px;
+  font-weight: 700;
+}
+html.ccw-app table.calendar td > div {
+  height: 40px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  color: var(--ccw-text);
+}
+html.ccw-app table.calendar.active td > div:active {
+  background: var(--ccw-surface-2);
+}
+html.ccw-app table.calendar td > div.bg_color_lblue,
+html.ccw-app table.calendar td.bg_color_lblue > div {
+  border-color: transparent !important;
+  background: var(--ccw-brand) !important;
+  color: var(--ccw-on-brand) !important;
+  font-weight: 700;
+}
+html.ccw-app table.calendar td.bg_color_lblue {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+/* ── popup title ──────────────────────────────────────────────────────── */
+
+/* two-line names */
+html.ccw-app #popup > header > div {
+  height: auto;
+  min-height: var(--ccw-header-h);
+  padding-top: 6px;
+  padding-bottom: 6px;
+  box-sizing: border-box;
+}
+/* The flag before a park or user: not a 44px button like the close icon. */
+html.ccw-app #popup > header #popup_title svg {
+  display: inline-block !important;
+  width: 24px;
+  height: 24px;
+  margin: 0 10px 0 0;
+  padding: 0;
+  border-radius: 0;
+  transform: none;
+  vertical-align: -5px;
+}
+
+/* ── popup tabs: "Previous window" ────────────────────────────────────── */
+
+html.ccw-app #popup > header > nav > a.back > span {
+  padding: 0 !important;
+  color: inherit !important;
+}
+html.ccw-app #popup > header > nav > a.back > svg {
+  display: none;
+}
+
+/* ── buttons ──────────────────────────────────────────────────────────── */
+
+/* The site greys disabled buttons for its own light colours. */
+html.ccw-app button.bg_color_dblue:disabled {
+  opacity: 0.45;
+}
+html.ccw-app button.bg_color_dblue:disabled * {
+  color: inherit !important;
+}
+html.ccw-app a.button.bg_color_black svg,
+html.ccw-app a.button.bg_color_black use {
+  fill: currentColor !important;
+}
+/* white on gold is 2.9:1 */
+html.ccw-app button.bg_color_yellow,
+html.ccw-app a.button.bg_color_yellow,
+html.ccw-app a.button.bg_color_yellow span {
+  color: #1c1700 !important;
+}
+/* "Follow" in running text, drawn like a button */
+html.ccw-app .button_optic {
+  border-color: var(--ccw-line);
+  border-radius: 6px;
+  background: var(--ccw-surface-2);
+  color: var(--ccw-text);
+}
+
+/* ── headings with a "new" badge, footer ──────────────────────────────── */
+
+html.ccw-app #main_content h1 > .heading_badge_anchor {
+  font: inherit;
+  letter-spacing: inherit;
+}
+/* the site's white text on our light footer */
+html.ccw-app body > footer nav a > span {
+  color: inherit !important;
+}
+/* current page */
+html.ccw-app body > footer nav a.bg_color_mblue {
+  background: none !important;
+  color: var(--ccw-text) !important;
+}
+
+/* ── dark mode ────────────────────────────────────────────────────────── */
+
+@media (prefers-color-scheme: dark) {
+  html.ccw-app :is(#main_content, #popup_content, #dialog) .color_black:not(:is(button, a.button) *) {
+    color: var(--ccw-text) !important;
+  }
+  /* Icons without a colour class are plain black. Ones in buttons take the
+     button's text colour (40-forms.css). */
+  html.ccw-app :is(#main_content, #popup_content, #dialog) svg:not([class*="fill_color"]):not(.multi_color):not(.flag_icon):not(.pie):not(.credit):not(:is(button, a.button) svg),
+  html.ccw-app #popup_content svg.fill_color_black:not(.credit):not(:is(button, a.button) svg) {
+    fill: var(--ccw-text);
+  }
+  /* The black credit box has a white tick in it: dark grey keeps both visible. */
+  html.ccw-app :is(#main_content, #popup_content) svg.credit:is(:not([class*="fill_color"]), .fill_color_black) {
+    fill: #4a5361 !important;
+  }
+  /* Dark blue ones: small maps, markers, "duplicates". */
+  html.ccw-app :is(#main_content, #popup_content, #dialog) svg.fill_color_dblue:not(:is(button, a.button) svg) {
+    fill: var(--ccw-link) !important;
+  }
+  html.ccw-app #popup_content :is(.openr, .openp) {
+    background-color: var(--ccw-link) !important;
+  }
+
+  /* Poll results: number column, and chart colours that vanish on dark. */
+  html.ccw-app #main_content tr.background_bar > td {
+    background: transparent !important;
+  }
+  html.ccw-app svg.pie circle.donut {
+    fill: var(--ccw-surface);
+  }
+  html.ccw-app svg.pie circle[stroke="black"] { stroke: var(--ccw-text); }
+  html.ccw-app svg.pie circle[stroke="#004a80"] { stroke: #3d74a8; }
+  html.ccw-app svg.pie circle[stroke="rgb(181, 13, 13)"] { stroke: #e5605e; }
+  html.ccw-app svg.pie circle[stroke="rgb(0, 128, 0)"] { stroke: #3da35d; }
+  html.ccw-app #main_content span[style="color: black"] { color: var(--ccw-text) !important; }
+  html.ccw-app #main_content span[style="color: #004a80"] { color: #6a9fd0 !important; }
+  html.ccw-app #main_content span[style="color: #007acc"] { color: #3a9ee6 !important; }
+  html.ccw-app #main_content span[style="color: rgb(181, 13, 13)"] { color: #ec7472 !important; }
+  html.ccw-app #main_content span[style="color: rgb(0, 128, 0)"] { color: #4fb871 !important; }
+}

@@ -748,7 +748,16 @@ html.ccw-app .ccw-dy-chip.is-current span { color: #c6f432; }
   html.ccw-app .ccw-recap button.ccw-dy-chip.is-current { background: #c6f432 !important; color: #10140a !important; }
   html.ccw-app .ccw-dy-chip.is-current span { color: #10140a; }
 }
-html.ccw-app .ccw-recap select.ccw-dy-select { display: block; width: calc(100% - 32px); margin: 8px 16px 0 !important; }
+html.ccw-app .ccw-recap select.ccw-dy-select {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 8px 16px 0 !important;
+  /* the site's arrow is white, for its blue selects */
+  background: var(--ccw-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E") no-repeat right 12px center / 20px 20px !important;
+}
+@media (prefers-color-scheme: dark) {
+  html.ccw-app .ccw-recap select.ccw-dy-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9d0da' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E") !important; }
+}
 
 /* hero */
 html.ccw-app .ccw-dy-hero {
