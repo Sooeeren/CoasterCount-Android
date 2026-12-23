@@ -154,6 +154,7 @@
     if (m.newCredits && flips / m.newCredits >= 0.25) return { name: 'The Upside-Downer', text: 'Inverted, flying, wing: you like your coasters with a view of the sky below.' };
     return { name: 'The Thrill Seeker', text: plural(m.total, 'ride', 'rides') + ', ' + plural(m.parksDistinct || m.visits, 'park', 'parks') + '. Steady and fearless.' };
   }
+  var PARTIAL = 'Some rerides couldn’t be loaded and are missing here.';
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   // ── loading / error ───────────────────────────────────────────────────
@@ -243,9 +244,17 @@
     s.appendChild(dayBar(ctx, m.total && CCW.recapImage ? share : null));
     var body = ctx.el('div', 'ccw-dy-body');
     s.appendChild(body);
+    if (m.empty) {
+      var none = ctx.el('div', 'ccw-dy-empty');
+      none.appendChild(trackSvg(ctx, 'ccw-track-flat'));
+      none.appendChild(ctx.el('h3', null, 'No ride days found'));
+      none.appendChild(ctx.el('p', null, 'Recaps are made from rides logged with a date, and none were found in your account.'));
+      body.appendChild(none);
+      return;
+    }
     body.appendChild(dayPicker(m, ctx));
 
-    if (m.empty || !m.total) {
+    if (!m.total) {
       var empty = ctx.el('div', 'ccw-dy-empty');
       empty.appendChild(trackSvg(ctx, 'ccw-track-flat'));
       empty.appendChild(ctx.el('h3', null, 'No rides on ' + ctx.fmtDate(m.date, { weekday: 'long', day: 'numeric', month: 'long' })));
@@ -302,7 +311,7 @@
       var tape = ctx.el('div', 'ccw-dy-tape');
       tape.appendChild(ctx.el('b', null, 'Credit #' + m.milestone));
       var r = m.credits.filter(function (x) { return x.n === m.milestone; })[0];
-      tape.appendChild(ctx.el('span', null, r ? r.name : ''));
+      tape.appendChild(ctx.el('span', null, r && !r.guessed ? r.name : ''));
       body.appendChild(tape);
     }
 
@@ -344,7 +353,7 @@
       li.appendChild(ctx.el('span', 'ccw-dy-stop'));
       var info = ctx.el('div', 'ccw-dy-info');
       var nm = ctx.el('b', null, st.e.row.name);
-      if (st.e.isNew && st.e.row.counts) nm.appendChild(ctx.el('em', 'ccw-dy-new', 'New #' + st.e.row.n));
+      if (st.e.isNew && st.e.row.counts) nm.appendChild(ctx.el('em', 'ccw-dy-new', st.e.row.guessed ? 'New' : 'New #' + st.e.row.n));
       info.appendChild(nm);
       var sub = [st.e.row.park];
       if (st.times.length > 1) sub.push(st.times.join(', '));
@@ -354,13 +363,14 @@
       ol.appendChild(li);
     });
     body.appendChild(ol);
+    if (m.partial) body.appendChild(ctx.el('p', 'ccw-dy-legend', PARTIAL));
 
     if (CCW.recapImage) {
       body.appendChild(imageActions(ctx, function () { return CCW.recapImage.day(m, ctx); }, name, 'ccw-dy-actions'));
     }
 
-    var more = ctx.el('a', 'ccw-dy-more', 'Open the full list');
-    more.href = '/user/' + ctx.uid + '/sequence#' + m.date;
+    var more = ctx.el('a', 'ccw-dy-more', m.derived ? 'Open your ridden coasters' : 'Open the full list');
+    more.href = '/user/' + ctx.uid + (m.derived ? '/ridden' : '/sequence#' + m.date); // the sequence needs TOTAL!
     more.addEventListener('click', function (ev) {
       ev.preventDefault();
       var href = more.getAttribute('href');
@@ -409,6 +419,7 @@
       if (m.rerides) pills.appendChild(ctx.el('span', null, plural(m.rerides, 'reride', 'rerides')));
       if (m.rideDays) pills.appendChild(ctx.el('span', null, plural(m.rideDays, 'park day', 'park days')));
       s2.appendChild(pills);
+      if (m.partial) s2.appendChild(ctx.el('p', 'ccw-rc-small', PARTIAL));
       slides.push(s2);
 
       // 3 · credits
@@ -455,7 +466,7 @@
       }
 
       // 5 · on the road
-      if (m.visits) {
+      if (m.parksDistinct || m.visits) {
         var s5 = slide(ctx, 'navy', 'ccw-rc-road');
         s5.appendChild(kicker(ctx, 'On the road'));
         var n5 = m.parksDistinct || m.visits;

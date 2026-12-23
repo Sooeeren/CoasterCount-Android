@@ -13,6 +13,11 @@
 //                               rerides, and cached by their reride count.
 //  - /user/ID/summaries/YEAR    the site's own year summary (most ridden,
 //                               visits, countries).
+//  - /user/ID/ridden            every ridden coaster by country and park, with
+//                               the same credit cell as the sequence.
+// The statistics, sequence and summary pages are limited to Coaster-Count
+// TOTAL!. When the statistics show nothing, the same numbers are worked out
+// from the ridden coasters and the reride dates (deriveDays, deriveSummary).
 // The user id comes from the profile menu's links: USER_ID is 0 on cached
 // pages (see AGENTS.md).
 //
@@ -69,7 +74,11 @@ CCW.feature('recap', function (CCW) {
 
   function fetchDoc(path) {
     return fetch(path, { credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok) throw new Error(path + ' answered ' + r.status);
+      if (!r.ok) {
+        var e = new Error(path + ' answered ' + r.status);
+        e.locked = r.status === 403;
+        throw e;
+      }
       return r.text();
     }).then(function (html) {
       return new DOMParser().parseFromString(html, 'text/html');
@@ -92,7 +101,15 @@ CCW.feature('recap', function (CCW) {
 
   // ── data ──────────────────────────────────────────────────────────────
   // statistics/days → [{date, total, rerides, different, newCoasters, newCredits}]
-  function loadDays(uid) {
+  // Without access to that page they're derived; `quick` then skips the reride
+  // popups (one request per coaster), for checks in the background.
+  function loadDays(uid, quick) {
+    return loadStatDays(uid).catch(function (e) {
+      if (e.locked) return [];
+      throw e;
+    }).then(function (days) { return days.length ? days : deriveDays(uid, quick); });
+  }
+  function loadStatDays(uid) {
     return fetchDoc('/user/' + uid + '/statistics/days').then(function (doc) {
       var rows = doc.querySelectorAll('#table_statistics tbody tr');
       return [].map.call(rows, function (tr) {
@@ -131,28 +148,104 @@ CCW.feature('recap', function (CCW) {
       }
       var flag = parkCell && parkCell.querySelector('.catalogue_flag[data-bubble]');
       var city = parkCell && parkCell.querySelector('.font_small');
-      var dateText = credit ? credit.getAttribute('data-sort-value') || '' : '';
-      var time = credit && credit.querySelector('.count_date .color_grey');
-      var tags = [].map.call(tr.querySelectorAll('a[href*="/page/tutorial#"]'), function (a) {
-        return decodeURIComponent(a.getAttribute('href').split('#')[1] || '');
-      }).filter(Boolean);
-      out.push({
-        n: num(text(tr.querySelector('td.number'))),
-        id: tr.getAttribute('data-coaster-id'),
-        name: text(tr.querySelector('.coaster_row .break_all')),
-        park: parkName,
-        parkId: parkInfo ? parkInfo.getAttribute('data-id') : '',
-        country: flag ? flag.getAttribute('data-bubble') : '',
-        city: text(city),
-        date: /^\d{4}-\d{2}-\d{2}$/.test(dateText) ? dateText : '',
-        year: (/^(\d{4})/.exec(dateText) || [])[1] || '',
-        time: text(time),
-        rerides: num(text(credit && credit.querySelector('.count_rerides'))),
-        tags: tags,
-        counts: / _credit_ /.test(' ' + tr.className + ' '),
-      });
+      var row = parseCoaster(tr);
+      row.n = num(text(tr.querySelector('td.number')));
+      row.park = parkName;
+      row.parkId = parkInfo ? parkInfo.getAttribute('data-id') : '';
+      row.country = flag ? flag.getAttribute('data-bubble') : '';
+      row.city = text(city);
+      row.counts = row.counts && row.n > 0; // duplicates have no number
+      out.push(row);
     });
     return out;
+  }
+
+  // The cells the sequence and the ridden coasters have in common.
+  function parseCoaster(tr) {
+    var credit = tr.querySelector('td.credit');
+    var dateText = credit ? credit.getAttribute('data-sort-value') || '' : '';
+    var tags = [].map.call(tr.querySelectorAll('a[href*="/page/tutorial#"]'), function (a) {
+      return decodeURIComponent(a.getAttribute('href').split('#')[1] || '');
+    }).filter(Boolean);
+    return {
+      id: tr.getAttribute('data-coaster-id'),
+      name: text(tr.querySelector('.coaster_row .break_all')),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(dateText) ? dateText : '',
+      year: (/^(\d{4})/.exec(dateText) || [])[1] || '',
+      sort: dateText,
+      time: text(credit && credit.querySelector('.count_date .color_grey')),
+      rerides: num(text(credit && credit.querySelector('.count_rerides'))),
+      tags: tags,
+      counts: / _credit_ /.test(' ' + tr.className + ' '),
+    };
+  }
+
+  // ridden → same rows as parseSequence. Country and park are heading rows
+  // above their coasters. There are no credit numbers: they're counted by date,
+  // so the order within one day is a guess (.guessed: don't show it per coaster).
+  function parseRidden(doc) {
+    var out = [], copies = [], country = '', park = '', parkId = '', city = '';
+    [].forEach.call(doc.querySelectorAll('#table_coasters tr'), function (tr) {
+      if (tr.hasAttribute('data-coaster-id')) {
+        var row = parseCoaster(tr);
+        row.park = park;
+        row.parkId = parkId;
+        row.country = country;
+        row.city = city;
+        row.guessed = true;
+        // "2 /7": you rode 2 of the 7 versions of this coaster
+        var dup = /(\d+)\s*\/\s*(\d+)/.exec(text(tr.querySelector('[data-sub="duplicates"]')));
+        if (dup && +dup[1] > 1) copies.push({ row: row, ridden: +dup[1], of: dup[2] });
+        out.push(row);
+        return;
+      }
+      var h = tr.querySelector('h3');
+      if (!h) return;
+      if (!tr.hasAttribute('data-park-id')) {
+        country = text(h);
+        return;
+      }
+      parkId = tr.getAttribute('data-park-id');
+      var before = '', after = '', info = h.querySelector('[data-popup="park"]');
+      for (var c = h.firstChild, seen = false; c; c = c.nextSibling) {
+        if (c === info) seen = true;
+        else if (seen) after += c.textContent;
+        else before += c.textContent;
+      }
+      park = before.replace(/\s+/g, ' ').trim();
+      city = after.replace(/\s+/g, ' ').replace(/^\s*-\s*/, '').trim();
+    });
+    function byDate(a, b) {
+      var x = a.sort + ' ' + a.time, y = b.sort + ' ' + b.time;
+      return x < y ? -1 : x > y ? 1 : 0;
+    }
+    dropCopies(copies, byDate);
+    var n = 0;
+    out.slice().sort(byDate).forEach(function (row) { row.n = row.counts ? ++n : 0; });
+    return out;
+  }
+
+  // Versions of one coaster count as one credit: the first one ridden. The page
+  // doesn't say which rows belong together, so match them by "2 /7" and then by
+  // name without the years; for the rest at least the number of credits is right.
+  function dropCopies(copies, byDate) {
+    function group(list, key) {
+      var m = {};
+      list.forEach(function (x) { var k = key(x); (m[k] = m[k] || []).push(x); });
+      return Object.keys(m).map(function (k) { return m[k]; });
+    }
+    function keepFirst(list, keep) {
+      list.map(function (x) { return x.row; }).sort(byDate).slice(keep).forEach(function (r) { r.counts = false; });
+    }
+    group(copies, function (x) { return x.ridden + '/' + x.of; }).forEach(function (same) {
+      var size = same[0].ridden, rest = [];
+      if (same.length <= size) return keepFirst(same, 1);
+      group(same, function (x) { return x.row.name.replace(/\s*\(.*?\)/g, ''); }).forEach(function (g) {
+        if (g.length === size) keepFirst(g, 1);
+        else rest = rest.concat(g);
+      });
+      if (rest.length) keepFirst(rest, Math.ceil(rest.length / size));
+    });
   }
 
   // The sequence page is big (~3 KB per credit); keep a parsed copy and only
@@ -161,10 +254,20 @@ CCW.feature('recap', function (CCW) {
     var sig = days.length + ':' + days.reduce(function (s, d) { return s + d.total; }, 0);
     var cached = load('seq:' + uid);
     if (cached && cached.sig === sig && Date.now() - cached.at < SEQ_TTL * 6 * 24) return Promise.resolve(cached.rows);
-    return fetchDoc('/user/' + uid + '/sequence').then(function (doc) {
-      var rows = parseSequence(doc);
+    return fetchCoasters(uid, 'sequence', parseSequence).then(function (rows) {
       store('seq:' + uid, { sig: sig, at: Date.now(), rows: rows });
       return rows;
+    });
+  }
+  function fetchCoasters(uid, page, parse) {
+    return fetchDoc('/user/' + uid + '/' + page).then(function (doc) {
+      // Error and login pages also answer 200: never take those for "no credits".
+      if (!doc.querySelector('#table_coasters')) {
+        var e = new Error('no coaster table in ' + page);
+        e.locked = true;
+        throw e;
+      }
+      return parse(doc);
     });
   }
 
@@ -174,7 +277,9 @@ CCW.feature('recap', function (CCW) {
     if (cached && cached.count === row.rerides) return Promise.resolve(cached.list);
     return fetchDoc('/get/count/' + row.id + '/rerides?').then(function (doc) {
       var list = [];
-      [].forEach.call(doc.querySelectorAll('#popup_content > section > table > tbody > tr, section > table > tbody > tr'), function (tr) {
+      var trs = doc.querySelectorAll('#popup_content > section > table > tbody > tr, section > table > tbody > tr');
+      if (!trs.length) throw new Error('no rerides listed for ' + row.id);
+      [].forEach.call(trs, function (tr) {
         var td = tr.children;
         var date = text(td[0]);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
@@ -197,6 +302,82 @@ CCW.feature('recap', function (CCW) {
     var workers = [];
     for (var w = 0; w < Math.min(n, items.length); w++) workers.push(next());
     return Promise.all(workers).then(function () { return results; });
+  }
+
+  // Reride lists by coaster id; `failed` counts the ones that didn't load.
+  function loadAllRerides(seq) {
+    var rows = seq.filter(function (r) { return r.rerides > 0; });
+    return limit(rows, 3, loadRerides).then(function (lists) {
+      var map = {}, failed = 0;
+      rows.forEach(function (r, i) { if (lists[i]) map[r.id] = lists[i]; else failed++; });
+      return { map: map, failed: failed };
+    });
+  }
+
+  // ── without the statistics pages ──────────────────────────────────────
+  // Every known ride → [{row, id, date, year, rides, isNew}]
+  function allRides(seq, rerideMap) {
+    var out = [];
+    seq.forEach(function (r) {
+      out.push({ row: r, id: r.id, date: r.date, year: r.year, rides: 1, isNew: true });
+      (rerideMap[r.id] || []).forEach(function (x) {
+        out.push({ row: r, id: r.id, date: x.date, year: x.date.slice(0, 4), rides: x.qty, isNew: false });
+      });
+    });
+    return out;
+  }
+  function rideTotals(rides) {
+    var t = { total: 0, rerides: 0, different: 0, newCoasters: 0, newCredits: 0 };
+    var ids = {};
+    rides.forEach(function (x) {
+      t.total += x.rides;
+      if (!x.isNew) t.rerides += x.rides;
+      else { t.newCoasters++; if (x.row.counts) t.newCredits++; }
+      ids[x.id] = 1;
+    });
+    t.different = Object.keys(ids).length;
+    return t;
+  }
+
+  // Same shape as loadStatDays, plus .derived and .partial (rerides missing).
+  function deriveDays(uid, quick) {
+    return fetchCoasters(uid, 'ridden', parseRidden).then(function (seq) {
+      return (quick ? Promise.resolve({ map: {}, failed: 0 }) : loadAllRerides(seq)).then(function (rr) {
+        var byDate = {};
+        allRides(seq, rr.map).forEach(function (x) {
+          if (x.date) (byDate[x.date] = byDate[x.date] || []).push(x);
+        });
+        var days = Object.keys(byDate).sort().map(function (date) {
+          var d = rideTotals(byDate[date]);
+          d.date = date;
+          return d;
+        });
+        days.derived = true;
+        days.partial = rr.failed > 0;
+        days.seq = seq; // stands in for the sequence
+        return days;
+      });
+    }, function (e) {
+      if (e.locked) return [];
+      throw e;
+    });
+  }
+
+  // Same shape as parseSummary. Visits and first visits stay 0 (hidden): the
+  // site keeps its own visit records, which the ride dates don't match.
+  function deriveSummary(year, seq, rerideMap) {
+    var rides = allRides(seq, rerideMap).filter(function (x) { return x.year === year; });
+    var s = rideTotals(rides);
+    s.mostRidden = tally(rides, function (x) { return x.id; }).filter(function (t) {
+      return t.count > 1; // like the site's list
+    }).map(function (t) {
+      return { name: t.items[0].row.name, id: t.key, count: t.count };
+    });
+    s.parksDistinct = tally(rides, function (x) { return x.row.parkId; }).length;
+    s.countries = tally(rides, function (x) { return x.row.country; }).length;
+    s.visits = s.parksFirst = s.countriesNew = 0;
+    s.mostVisited = [];
+    return s;
   }
 
   // ── classification ────────────────────────────────────────────────────
@@ -355,6 +536,10 @@ CCW.feature('recap', function (CCW) {
   }
 
   // ── loading ───────────────────────────────────────────────────────────
+  function sequenceFor(uid, days) {
+    return days.seq ? Promise.resolve(days.seq) : loadSequence(uid, days);
+  }
+
   function getDay(uid, date) {
     return loadDays(uid).then(function (days) {
       if (!days.length) return { empty: true, days: days };
@@ -362,14 +547,13 @@ CCW.feature('recap', function (CCW) {
         var t = today();
         date = days.some(function (d) { return d.date === t; }) ? t : days[days.length - 1].date;
       }
-      return loadSequence(uid, days).then(function (seq) {
-        var withRerides = seq.filter(function (r) { return r.rerides > 0; });
-        return limit(withRerides, 3, loadRerides).then(function (lists) {
-          var map = {};
-          withRerides.forEach(function (r, i) { if (lists[i]) map[r.id] = lists[i]; });
+      return sequenceFor(uid, days).then(function (seq) {
+        return loadAllRerides(seq).then(function (rr) {
           var stats = days.filter(function (d) { return d.date === date; })[0] || null;
-          var model = buildDay(date, stats, seq, map);
+          var model = buildDay(date, stats, seq, rr.map);
           model.days = days;
+          model.partial = !!days.partial;
+          model.derived = !!days.derived;
           return model;
         });
       });
@@ -389,12 +573,22 @@ CCW.feature('recap', function (CCW) {
         year = list.indexOf(y) >= 0 && now.getMonth() > 0 ? y : list.filter(function (x) { return x <= y; }).pop() || list[list.length - 1];
       }
       return Promise.all([
-        fetchDoc('/user/' + uid + '/summaries/' + year).then(parseSummary),
-        loadSequence(uid, days),
+        fetchDoc('/user/' + uid + '/summaries/' + year).then(parseSummary, function (e) {
+          if (e.locked) return null;
+          throw e;
+        }),
+        sequenceFor(uid, days),
       ]).then(function (r) {
-        var model = buildYear(year, r[0], days, r[1]);
-        model.years = list;
-        return model;
+        function build(summary, partial) {
+          var model = buildYear(year, summary, days, r[1]);
+          model.years = list;
+          model.partial = partial;
+          return model;
+        }
+        if (r[0] && r[0].total) return build(r[0], false);
+        return loadAllRerides(r[1]).then(function (rr) {
+          return build(deriveSummary(year, r[1], rr.map), rr.failed > 0);
+        });
       });
     });
   }
@@ -571,10 +765,10 @@ CCW.feature('recap', function (CCW) {
       CCW.settings.set('recap:yearDone', String(y));
       if (CCW.settings.get('recap:yearAt') === String(at)) return; // went off on 1 December
       // First launch since 1 December: only if there's something to show.
-      loadDays(uid).then(function (days) {
+      loadDays(uid, true).then(function (days) {
         var rides = days.filter(function (d) { return d.date.slice(0, 4) === String(y); });
         if (rides.length) native.scheduleRecap('year', Date.now() + 60 * 1000, title, text);
-      });
+      }).catch(function (e) { CCW.log('year check failed', e); });
     } catch (e) { CCW.log('plan year recap failed', e); }
   }
 
@@ -582,10 +776,10 @@ CCW.feature('recap', function (CCW) {
     var last = +CCW.settings.get('recap:dayCheck', '0');
     if (Date.now() - last < 60 * 60 * 1000) return;
     CCW.settings.set('recap:dayCheck', String(Date.now()));
-    loadDays(uid).then(function (days) {
+    loadDays(uid, true).then(function (days) {
       var t = today();
       var hit = days.filter(function (d) { return d.date === t; })[0];
-      if (hit) scheduleDay(hit.total);
+      if (hit) scheduleDay(days.derived ? 0 : hit.total); // derived: rerides not counted
     }).catch(function (e) { CCW.log('day check failed', e); });
   }
 
